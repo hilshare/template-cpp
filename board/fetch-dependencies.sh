@@ -15,4 +15,4 @@ fetch() { # <directory> <repository> <commit>
 }
 
 # A pinned commit of the master branch.
-fetch libtock-c https://github.com/tock/libtock-c d81b72a55a9d5eb690b3c6ae83abe20727c2f0db
+fetch libtock-c https://github.com/tock/libtock-c 8dad482b65b37ce5eb2c79f9fd6894bca771de71

@@ -33,6 +33,27 @@ constexpr size_t answer_size = 65;
 // The budget of a check with no limit on its time.
 constexpr uint32_t no_budget = UINT32_MAX;
 
+// A time limit in microseconds for each board.
+struct Budget {
+  uint32_t nucleo_f411re;
+  uint32_t raspberry_pi_pico_2;
+  uint32_t xiao_esp32c3;
+};
+
+// The limit of the board of this build. build-tab.sh builds one time for each board, and the
+// Makefile gives its define.
+constexpr uint32_t budget_microseconds(Budget budget) {
+#if defined(HILSHARE_BOARD_NUCLEO_F411RE)
+  return budget.nucleo_f411re;
+#elif defined(HILSHARE_BOARD_RASPBERRY_PI_PICO_2)
+  return budget.raspberry_pi_pico_2;
+#elif defined(HILSHARE_BOARD_XIAO_ESP32C3)
+  return budget.xiao_esp32c3;
+#else
+#error "no board define: build with ./build-tab.sh"
+#endif
+}
+
 // The cycles and the peak stack of one task.
 struct Measurement {
   uint32_t cycles;
@@ -179,20 +200,26 @@ void report(Run& run, const char* name, bool answer_is_correct, Answer answer, A
   run.passed += passed ? 1 : 0;
 }
 
-// Passes if the result of task equals expected and the time is not above budget_microseconds.
-// name must hold no space.
+// Passes if the result of task equals expected and the time is not above limit_microseconds.
 template <typename Answer, typename Task>
-void check_within_budget(Run& run, const char* name, Answer expected, uint32_t budget_microseconds,
-                         Task task) {
+void check_within_limit(Run& run, const char* name, Answer expected, uint32_t limit_microseconds,
+                        Task task) {
   Measurement measurement{};
   Answer answer = run_task<Answer>(run, name, task, measurement);
-  report(run, name, answer == expected, answer, expected, measurement, budget_microseconds);
+  report(run, name, answer == expected, answer, expected, measurement, limit_microseconds);
+}
+
+// Passes if the result of task equals expected and the time is not above the limit of budget
+// for this board. name must hold no space.
+template <typename Answer, typename Task>
+void check_within_budget(Run& run, const char* name, Answer expected, Budget budget, Task task) {
+  check_within_limit(run, name, expected, budget_microseconds(budget), task);
 }
 
 // Passes if the result of task equals expected. name must hold no space.
 template <typename Answer, typename Task>
 void check(Run& run, const char* name, Answer expected, Task task) {
-  check_within_budget(run, name, expected, no_budget, task);
+  check_within_limit(run, name, expected, no_budget, task);
 }
 
 // Passes if |result − expected| ≤ tolerance. A result that is not a number fails.

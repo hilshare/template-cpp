@@ -7,7 +7,7 @@ namespace {
 
 const char text[] = "The quick brown fox jumps over the lazy dog";
 constexpr uint32_t crc32_expected = 0x414FA339;
-constexpr uint32_t crc32_budget_microseconds = 31;
+constexpr Budget crc32_budget{31, 1000, 1000};
 
 // The reflected CRC-32 of IEEE 802.3: polynomial 0xEDB88320, one bit at a time.
 uint32_t crc32(const char* data, size_t length) {
@@ -29,7 +29,7 @@ int main() {
   if (!start_run(run)) {
     return 0;
   }
-  check_within_budget(run, "crc32", crc32_expected, crc32_budget_microseconds, [] {
+  check_within_budget(run, "crc32", crc32_expected, crc32_budget, [] {
     keep(text);
     return crc32(text, sizeof(text) - 1);
   });
