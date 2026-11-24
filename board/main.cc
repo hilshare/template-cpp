@@ -7,7 +7,7 @@ namespace {
 
 const char text[] = "The quick brown fox jumps over the lazy dog";
 constexpr uint32_t crc32_expected = 0x414FA339;
-constexpr Budget crc32_budget{31, 30, 37};
+constexpr Budget crc32_budget{31, 33, 37};
 
 // The reflected CRC-32 of IEEE 802.3: polynomial 0xEDB88320, one bit at a time.
 uint32_t crc32(const char* data, size_t length) {
