@@ -270,16 +270,17 @@ the [terms](https://github.com/hilshare/action/blob/main/TERMS.md).
 
 ## Output
 
-A run on a Nucleo-F411RE with HILShare kernel `0.3.1`. `␞` is the byte `0x1E`. The kernel prints the
-first line and the last line, and the app prints the other lines. The other boards print the same
+A run on a Nucleo-F411RE with HILShare kernel `0.4.0`. `␞` is the byte `0x1E`. The kernel prints the
+lines that start with `␞`, and the app prints the other lines. The other boards print the same
 lines with their own figures.
 
 ```
-␞HILSHARE_KERNEL_BOOT version=0.3.1 clock_hz=100000000
+␞HILSHARE_KERNEL_BOOT version=0.4.0 clock_hz=100000000
+␞HILSHARE_KERNEL_APP_START name=my-app
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
 running crc32
-HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=2728 us=27.28 overhead_us=16.31 budget_us=31 stack_bytes=476
+HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=2731 us=27.31 overhead_us=16.55 budget_us=31 stack_bytes=476
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
 ␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=576 heap=0 grants=1196 syscalls=37 timeslices=0
@@ -287,8 +288,8 @@ HILSHARE_RESULT=PASS
 
 ## Budgets
 
-A budget is optional. Each budget here is `ceil(1.1 × us)` of the figure on its board with HILShare
-kernel `0.3.1` on the Nucleo-F411RE, `0.3.0` on the Raspberry Pi Pico 2 and `0.2.0` on the XIAO ESP32-C3.
+A budget is optional. Each budget here is `ceil(1.1 × us)` of a figure on its board. On HILShare
+kernel `0.4.0`, each figure is below its budget.
 Measure each budget again after a change to the compiler, the kernel version, the libtock-c commit
 or the flags in `board/Makefile`. A kernel change can turn a budget red with no
 commit of yours, and the release notes of the
