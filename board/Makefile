@@ -18,6 +18,14 @@ else ifeq ($(HILSHARE_BOARD),xiao-esp32c3)
   # RV32IMC code at 0x42100080 and RAM at 0x3FCA0000, the fixed addresses of the XIAO kernel.
   TOCK_TARGETS := rv32imc|rv32imc.0x42100080.0x3FCA0000|0x42100080|0x3FCA0000
   override CPPFLAGS += -DHILSHARE_BOARD_XIAO_ESP32C3
+else ifeq ($(HILSHARE_BOARD),nrf52840-dk)
+  # Position-independent code, with the first TBF name that the nRF52840-DK takes.
+  TOCK_TARGETS := cortex-m4|cortex-m4.0x00040080.0x20010000
+  override CPPFLAGS += -DHILSHARE_BOARD_NRF52840_DK
+else ifeq ($(HILSHARE_BOARD),nucleo-h753zi)
+  # Position-independent Cortex-M7 code, with soft-float calls as the other Arm builds.
+  TOCK_TARGETS := cortex-m7
+  override CPPFLAGS += -DHILSHARE_BOARD_NUCLEO_H753ZI
 else
   $(error HILSHARE_BOARD=$(HILSHARE_BOARD) is not a board of this app)
 endif
@@ -50,11 +58,13 @@ override CPPFLAGS += -O2
 # Each object file keeps the directory of its source, so two sources can have one file name.
 $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir $(C_SRCS) $(CXX_SRCS)))))
 
-# One TAB with the TBF of each board. build-tab.sh builds the three ELFs first. elf2tab names each
+# One TAB with the TBF of each board. build-tab.sh builds the five ELFs first. elf2tab names each
 # TBF from the stem of its ELF.
 HILSHARE_ELFS := build/nucleo-f411re/cortex-m4/cortex-m4.elf \
     build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf \
-    build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf
+    build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf \
+    build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf \
+    build/nucleo-h753zi/cortex-m7/cortex-m7.elf
 
 .PHONY: tab
 tab:

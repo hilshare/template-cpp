@@ -38,6 +38,8 @@ struct Budget {
   uint32_t nucleo_f411re;
   uint32_t raspberry_pi_pico_2;
   uint32_t xiao_esp32c3;
+  uint32_t nrf52840_dk;
+  uint32_t nucleo_h753zi;
 };
 
 // The limit of the board of this build. build-tab.sh builds one time for each board, and the
@@ -49,6 +51,10 @@ constexpr uint32_t budget_microseconds(Budget budget) {
   return budget.raspberry_pi_pico_2;
 #elif defined(HILSHARE_BOARD_XIAO_ESP32C3)
   return budget.xiao_esp32c3;
+#elif defined(HILSHARE_BOARD_NRF52840_DK)
+  return budget.nrf52840_dk;
+#elif defined(HILSHARE_BOARD_NUCLEO_H753ZI)
+  return budget.nucleo_h753zi;
 #else
 #error "no board define: build with ./build-tab.sh"
 #endif
