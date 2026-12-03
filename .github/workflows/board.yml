@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request replaces its queued job. A job that does not start uses no run.
+# A new push to a pull request replaces its queued job. A cancelled or expired job counts as a run.
 concurrency:
   group: board-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -73,6 +73,8 @@ jobs:
             board/build/nucleo-f411re/cortex-m4/cortex-m4.elf
             board/build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf
             board/build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf
+            board/build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf
+            board/build/nucleo-h753zi/cortex-m7/cortex-m7.elf
           retention-days: 7
 
   board:
