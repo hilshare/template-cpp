@@ -111,7 +111,7 @@ The tests of your library do not run on the board. Copy each test into one check
 | Call | The check passes if |
 |---|---|
 | `check(run, name, expected, task)` | The result equals `expected` |
-| `check_close(run, name, expected, tolerance, task)` | `|result − expected| ≤ tolerance`, for `double` |
+| `check_close(run, name, expected, tolerance, task)` | `\|result − expected\| ≤ tolerance`, for `double` |
 | `check_within_budget(run, name, expected, budget, task)` | The result equals `expected`, and the time is not above the limit of `budget` for the board |
 
 - `task` is a lambda that returns the result. It runs one time, and each call prints a line with the
@@ -186,6 +186,9 @@ To test the SHA-256 of Mbed TLS:
    ```
 
 6. Push. The job log shows the check line of each board.
+
+[hilshare/examples](https://github.com/hilshare/examples) has three apps made from this template, each
+on the five boards: Mbed TLS, an FFT of KISS FFT, and three problems with fixed inputs.
 
 ## Build errors
 
@@ -297,8 +300,11 @@ HILSHARE_RESULT=PASS
 
 ## Budgets
 
-A budget is optional. Each budget here is `ceil(1.1 × us)` of a figure on its board. On HILShare
-kernel `0.4.1`, each figure is below its budget.
+A budget is optional. Each budget here is `ceil(1.1 × us)` of a figure on its board, except the
+budget of the Nucleo-H753ZI. On HILShare kernel `0.4.1`, each figure is below its budget. The
+Nucleo-H753ZI budget is 30 µs, because its kernel keeps the D-cache off. There, the time of `crc32`
+changes with the addresses of the code and the data, and a library that you add moves these
+addresses.
 Measure each budget again after a change to the compiler, the kernel version, the libtock-c commit
 or the flags in `board/Makefile`. A kernel change can turn a budget red with no
 commit of yours, and the release notes of the
@@ -313,7 +319,7 @@ Set a budget from the value that most runs give.
 | `crc32` | Raspberry Pi Pico 2 | 29.10 | 33 |
 | `crc32` | XIAO ESP32-C3 | 33.01 | 37 |
 | `crc32` | nRF52840-DK | 103.54 | 114 |
-| `crc32` | Nucleo-H753ZI | 8.58 | 10 |
+| `crc32` | Nucleo-H753ZI | 8.58 | 30 |
 
 ## Licence
 
