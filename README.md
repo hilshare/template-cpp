@@ -49,10 +49,11 @@ Install `arm-none-eabi-gcc`, `riscv64-unknown-elf-gcc`, `unzip` and elf2tab 0.13
 Use GCC 13, as on Ubuntu 24.04. libtock-c selects its precompiled newlib and libc++ from the major
 version of each compiler, so another version can give other figures.
 `./fetch-dependencies.sh` gets libtock-c at a pinned commit into `third-party/`, and applies
-`libtock-c-init-array.patch`, the change of [tock/libtock-c#606](https://github.com/tock/libtock-c/pull/606).
-With it, crt0 calls the global constructors before `main`, and the `.fini_array` functions at
-`exit`. The first build downloads newlib and libc++ for libtock-c, about 600 MB. The TAB is
-`board/build/my-app.tab`.
+`libtock-c-init-array.patch`: the crt0 of libtock-c `658273f8` and of
+[tock/libtock-c#606](https://github.com/tock/libtock-c/pull/606). With it, a NULL pointer stays NULL
+after the relocation, crt0 calls the global constructors before `main`, and it calls the
+`.fini_array` functions at `exit`. The first build downloads newlib and libc++ for libtock-c, about
+600 MB. The TAB is `board/build/my-app.tab`.
 
 `build-tab.sh` runs `make` one time for each board, with `HILSHARE_BOARD` set to the board name, then
 `make tab` puts the five TBFs in one TAB:
