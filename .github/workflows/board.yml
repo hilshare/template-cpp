@@ -54,7 +54,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: board/third-party
-          key: third-party-${{ hashFiles('board/fetch-dependencies.sh') }}
+          key: third-party-${{ hashFiles('board/fetch-dependencies.sh', 'board/libtock-c-init-array.patch') }}
       - name: Build the TAB
         run: ./fetch-dependencies.sh && ./build-tab.sh
       - name: Upload the TAB

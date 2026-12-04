@@ -48,8 +48,11 @@ Install `arm-none-eabi-gcc`, `riscv64-unknown-elf-gcc`, `unzip` and elf2tab 0.13
 
 Use GCC 13, as on Ubuntu 24.04. libtock-c selects its precompiled newlib and libc++ from the major
 version of each compiler, so another version can give other figures.
-`./fetch-dependencies.sh` gets libtock-c at a pinned commit into `third-party/`. The first build
-downloads newlib and libc++ for libtock-c, about 600 MB. The TAB is `board/build/my-app.tab`.
+`./fetch-dependencies.sh` gets libtock-c at a pinned commit into `third-party/`, and applies
+`libtock-c-init-array.patch`, the change of [tock/libtock-c#606](https://github.com/tock/libtock-c/pull/606).
+With it, crt0 calls the global constructors before `main`, and the `.fini_array` functions at
+`exit`. The first build downloads newlib and libc++ for libtock-c, about 600 MB. The TAB is
+`board/build/my-app.tab`.
 
 `build-tab.sh` runs `make` one time for each board, with `HILSHARE_BOARD` set to the board name, then
 `make tab` puts the five TBFs in one TAB:
@@ -93,7 +96,7 @@ The C++ standard library has these costs in flash:
 | Header | Flash |
 |---|---|
 | `<vector>`, `<string>` | About 36 KB |
-| `<iostream>` | About 210 KB. It does not work here. Refer to the table of failures below |
+| `<iostream>` | About 210 KB. Use `printf` |
 
 libtock-c builds each Cortex-M app with `-mfloat-abi=soft`, so floating-point math runs in software on
 each board. This is also true on the four Arm boards, where the FPU is on.
@@ -201,7 +204,6 @@ To test the SHA-256 of Mbed TLS:
 
 | Failure | Reason and correction |
 |---|---|
-| A global object with a constructor stays zero | libtock-c does not run `.init_array`, so the linker removes each constructor. Use a function-local `static`, or call an init function from `main`. `std::cout` needs such a constructor, so use `printf` |
 | A `.a` file from another build faults | A Cortex-M app reads its data through `r9`. Build the library from source, or with `-fPIC -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative`. The XIAO build has fixed addresses, and it needs a library built for `rv32imc` |
 | Assembly code faults | On a Cortex-M, your assembly must keep `r9`, and it must not use an absolute address |
 | `fopen` fails | The boards have no file system. Put your data in flash |
