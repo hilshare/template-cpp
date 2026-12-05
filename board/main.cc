@@ -1,7 +1,7 @@
-// CRC-32 of a fixed text, timed one time on the board. Replace text, crc32 and the check with
-// your own checks. README.md gives the steps for a library.
+// CRC-32 of a fixed text, timed on the board. Swap text, crc32 and the check for your own
+// checks. README.md shows how to add a library.
 
-#include "run.h"
+#include "hilshare/run.h"
 
 namespace {
 
@@ -32,14 +32,13 @@ int main() {
     keep(text);
     return Hexadecimal{crc32(text, sizeof(text) - 1)};
   });
-  // To fail a check when it gets slow, give it a time budget in microseconds. A board that the
-  // budget leaves out has no limit:
+  // Want the check to fail when it gets slow? Give it a budget in microseconds. Boards you
+  // leave out have no limit. `.samples = 10` or `.warm_up = 0` change how it's timed:
   //
-  // constexpr Budget crc32_budget{.nucleo_f411re = 31, .xiao_esp32c3 = 37};
-  // check_within_budget(run, "crc32", Hexadecimal{crc32_expected}, crc32_budget, [] {
+  // check(run, "crc32", Hexadecimal{crc32_expected}, [] {
   //   keep(text);
   //   return Hexadecimal{crc32(text, sizeof(text) - 1)};
-  // });
+  // }, {.budget = {.nucleo_f411re = 31, .xiao_esp32c3 = 37}});
   finish_run(run);
   return 0;
 }

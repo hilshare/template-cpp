@@ -23,3 +23,5 @@ fetch libtock-c https://github.com/tock/libtock-c 8dad482b65b37ce5eb2c79f9fd6894
 if ! git -C third-party/libtock-c apply --reverse --check "$PWD/libtock-c-init-array.patch" 2> /dev/null; then
     git -C third-party/libtock-c apply "$PWD/libtock-c-init-array.patch"
 fi
+# The check code of the app: hilshare/run.h.
+fetch run https://github.com/hilshare/run b34fbf0e7acf7d872e2b2f8c9b1ec1fe8dff9493

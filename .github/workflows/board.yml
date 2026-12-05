@@ -41,9 +41,10 @@ jobs:
         with:
           persist-credentials: false
       # libtock-c selects its precompiled newlib and libc++ from the major version of each
-      # compiler. Ubuntu 24.04 gives GCC 13.
+      # compiler. Ubuntu 24.04 gives GCC 13. libtock-c brings its own newlib and libc++, so the
+      # recommends (512 MB) stay out.
       - name: Arm and RISC-V toolchains
-        run: sudo apt-get update && sudo apt-get install --yes gcc-arm-none-eabi gcc-riscv64-unknown-elf
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends gcc-arm-none-eabi gcc-riscv64-unknown-elf
       - name: Restore elf2tab
         id: elf2tab
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

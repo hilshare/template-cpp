@@ -47,24 +47,32 @@ CMake project to `CPPFLAGS`.
 
 Your test suite doesn't run on the board, so each test becomes a check:
 
-| Call | The check passes if |
-|---|---|
-| `check(run, name, expected, task)` | The result equals `expected` |
-| `check_close(run, name, expected, tolerance, task)` | `\|result − expected\| ≤ tolerance`, for `double` |
-| `check_within_budget(run, name, expected, budget, task)` | The result equals `expected`, and the time is within the `budget` of the board |
+```cpp
+check(run, "parse", 123, [] { return parse("123"); });
+```
 
-- `task` is a lambda that returns the result. It runs one time, and each check prints a line with
-  its time and stack use.
+Each check runs once to warm up the caches, then 5 more times on the clock, and every run has
+to return the expected value. The time you see is the mean of the 5.
+
+| Call | Passes if |
+|---|---|
+| `check(run, name, expected, task)` | Every run returns `expected` |
+| `check_close(run, name, expected, tolerance, task)` | Every run is within `tolerance`, for `float` or `double` |
+| `check_with_setup(run, name, expected, setup, task)` | Like `check`, but `setup()` makes a fresh input before each run, off the clock. Use it when your task changes its input in place |
+
+Each one takes an optional last argument: `{.samples = 10}` times 10 runs, `{.warm_up = 0}` shows
+the cold time, and `{.budget = ...}` fails the check when it gets slow (see [Budgets](#budgets)).
+
 - A result can be a number, a `bool` or a `Hexadecimal`. `Hexadecimal{value}` prints a `uint32_t`
-  as eight hex digits. Another type needs an overload of `format_answer` in `board/run.h`. To test
-  more than one value, return a `bool`:
+  as eight hex digits. For your own type, write a `format_answer` next to it; the examples
+  repository has one for a digest. To test more than one value, return a `bool`:
 
   ```cpp
   check(run, "parse", true, [] { return parse("1") == 1 && parse("2") == 2; });
   ```
 
 - To test many values in one line, return a count of the failures.
-- `keep(value)` stops the optimizer from computing the answer at build time. Pass your inputs
+- `keep(value)` stops the optimizer from working out the answer at build time. Pass your inputs
   through it, as the `crc32` example does.
 - To find an expected value, run the check with any value, then read `answer` in the log.
 - A space or `=` in a name or a result prints as `_`.
@@ -72,6 +80,9 @@ Your test suite doesn't run on the board, so each test becomes a check:
   `HILSHARE_BOARD_NRF52840_DK` and `HILSHARE_BOARD_NUCLEO_H753ZI` are defined for their own board, for
   code that differs between the boards.
 - To print your own debug lines, use `printf`. A line of your own must not start with `HILSHARE_`.
+
+The check code lives in [hilshare/run](https://github.com/hilshare/run), which has the full
+reference. `fetch-dependencies.sh` gets it.
 
 ### An example with a library
 
@@ -149,12 +160,9 @@ register (that faults), so drivers, an RTOS or a HAL won't run here.
 - `<vector>` and `<string>` cost about 36 KB of flash. `<iostream>` costs about 210 KB, so use
   `printf`.
 
-Two things that surprise people:
-
-- The Pico 2 and the XIAO run code from external flash through a cache, so the first run of a
-  short function is slow. To time it warm, run it once before you time it.
-- The nRF52840-DK and the Nucleo-H753ZI are slower than they could be for now: the nRF keeps its
-  flash cache off and the H753 its data cache off. Fixing both is on my list.
+One thing that surprises people: the Pico 2 and the XIAO run code from external flash through a
+cache, so the first run of a short function is a lot slower. That's why each check warms up
+first. `{.warm_up = 0}` shows you the cold time.
 
 ## When a run fails
 
@@ -182,15 +190,14 @@ stack.
 A budget makes a check fail when it gets slower than a limit you set, in microseconds:
 
 ```cpp
-constexpr Budget parse_budget{.nucleo_f411re = 40, .xiao_esp32c3 = 35};
-check_within_budget(run, "parse", 123, parse_budget, [] { return parse("123"); });
+check(run, "parse", 123, [] { return parse("123"); }, {.budget = {.nucleo_f411re = 40, .xiao_esp32c3 = 35}});
 ```
 
 A board that the budget leaves out has no limit. A good start is 1.1 × the time that the run
 summary shows. These are real boards, so the times move a little between runs. Measure again after
-you change the compiler, the libtock-c commit or the flags in `board/Makefile`. A kernel update can
-move a time too; the [action release notes](https://github.com/hilshare/action/releases) list each
-one.
+you change the compiler, the libtock-c commit, the hilshare/run commit or the flags in
+`board/Makefile`. A kernel update can move a time too; the
+[action release notes](https://github.com/hilshare/action/releases) list each one.
 
 ## Build on your own machine
 
@@ -283,15 +290,15 @@ This is the log of a run on a Nucleo-F411RE. The kernel prints the lines that st
 byte `0x1E`), and your app prints the rest:
 
 ```
-␞HILSHARE_KERNEL_BOOT version=0.4.1 clock_hz=100000000
+␞HILSHARE_KERNEL_BOOT version=0.5.0 clock_hz=100000000
 ␞HILSHARE_KERNEL_APP_START name=my-app
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
 running crc32
-HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=2731 us=27.31 overhead_us=16.55 stack_bytes=476
+HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=3489 us=34.89 overhead_us=16.41 samples=5 stack_bytes=476
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
-␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=576 heap=0 grants=1196 syscalls=37 timeslices=0
+␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=576 heap=0 grants=1196 syscalls=47 timeslices=0
 ```
 
 ## Show your results

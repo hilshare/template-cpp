@@ -2,6 +2,8 @@
 
 TOCK_USERLAND_BASE_DIR ?= third-party/libtock-c
 PACKAGE_NAME := my-app
+# The version of the app, in the HILSHARE_FIRMWARE line.
+APP_VERSION := 0.1.0
 # The boards of this app. To remove a board, remove it from this list.
 HILSHARE_BOARDS := nucleo-f411re raspberry-pi-pico-2 xiao-esp32c3 nrf52840-dk nucleo-h753zi
 
@@ -46,9 +48,10 @@ APP_HEAP_SIZE := 8192
 
 CXX_SRCS := main.cc
 override CXXFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
-# C++20 for the designated initializers of a Budget. GCC 13 defaults to gnu++17.
+# C++20 for the designated initializers of Options and Budget. GCC 13 defaults to gnu++17.
 override CXXFLAGS += -std=gnu++20
 override CPPFLAGS += -DHILSHARE_STACK_SIZE=$(STACK_SIZE)
+override CPPFLAGS += -DHILSHARE_APP_VERSION=$(APP_VERSION) -Ithird-party/run/cpp/include
 # newlib-nano leaves `%f` out of printf without this symbol. It costs about 8 KB of flash.
 override WLFLAGS += -Wl,-u,_printf_float
 # The code starts 128 bytes into the TBF for any app name, so a `pc` converts to an ELF address.
