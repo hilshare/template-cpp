@@ -69,12 +69,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: my-app-elf
-          path: |
-            board/build/nucleo-f411re/cortex-m4/cortex-m4.elf
-            board/build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf
-            board/build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf
-            board/build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf
-            board/build/nucleo-h753zi/cortex-m7/cortex-m7.elf
+          path: board/build/*/*/*.elf
           retention-days: 7
 
   board:
@@ -93,11 +88,8 @@ jobs:
         with:
           name: my-app-tab
           path: tab
-      # A pull request from a fork or from Dependabot gets no OIDC token. The check stays green with
-      # the build alone, and the app gets its board run after the merge.
       - name: Run on the board
-        if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') }}
         uses: hilshare/action@v1
         with:
           app: tab/my-app.tab
-          board: nucleo-f411re, raspberry-pi-pico-2, xiao-esp32c3, nrf52840-dk, nucleo-h753zi
+          board: all

@@ -2,6 +2,8 @@
 
 TOCK_USERLAND_BASE_DIR ?= third-party/libtock-c
 PACKAGE_NAME := my-app
+# The boards of this app. To remove a board, remove it from this list.
+HILSHARE_BOARDS := nucleo-f411re raspberry-pi-pico-2 xiao-esp32c3 nrf52840-dk nucleo-h753zi
 
 # The board of this build. build-tab.sh runs make one time for each board, each in its own
 # BUILDDIR, because the targets of one architecture share their object files.
@@ -44,6 +46,8 @@ APP_HEAP_SIZE := 8192
 
 CXX_SRCS := main.cc
 override CXXFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
+# C++20 for the designated initializers of a Budget. GCC 13 defaults to gnu++17.
+override CXXFLAGS += -std=gnu++20
 override CPPFLAGS += -DHILSHARE_STACK_SIZE=$(STACK_SIZE)
 # newlib-nano leaves `%f` out of printf without this symbol. It costs about 8 KB of flash.
 override WLFLAGS += -Wl,-u,_printf_float
@@ -58,14 +62,19 @@ override CPPFLAGS += -O2
 # Each object file keeps the directory of its source, so two sources can have one file name.
 $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir $(C_SRCS) $(CXX_SRCS)))))
 
-# One TAB with the TBF of each board. build-tab.sh builds the five ELFs first. elf2tab names each
-# TBF from the stem of its ELF.
-HILSHARE_ELFS := build/nucleo-f411re/cortex-m4/cortex-m4.elf \
-    build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf \
-    build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf \
-    build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf \
-    build/nucleo-h753zi/cortex-m7/cortex-m7.elf
+# One TAB with the TBF of each board of HILSHARE_BOARDS. build-tab.sh builds the ELFs first.
+# elf2tab names each TBF from the stem of its ELF.
+HILSHARE_ELF_nucleo-f411re := build/nucleo-f411re/cortex-m4/cortex-m4.elf
+HILSHARE_ELF_raspberry-pi-pico-2 := build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf
+HILSHARE_ELF_xiao-esp32c3 := build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf
+HILSHARE_ELF_nrf52840-dk := build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf
+HILSHARE_ELF_nucleo-h753zi := build/nucleo-h753zi/cortex-m7/cortex-m7.elf
+HILSHARE_ELFS := $(foreach board,$(HILSHARE_BOARDS),$(HILSHARE_ELF_$(board)))
 
-.PHONY: tab
+.PHONY: tab hilshare-boards
 tab:
 	$(ELF2TAB) $(ELF2TAB_ARGS) -o build/$(PACKAGE_NAME).tab $(HILSHARE_ELFS)
+
+# The board list, for build-tab.sh.
+hilshare-boards:
+	@echo $(HILSHARE_BOARDS)
