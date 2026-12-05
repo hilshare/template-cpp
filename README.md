@@ -131,7 +131,7 @@ To test the SHA-256 of Mbed TLS:
    ```
 
 [hilshare/examples](https://github.com/hilshare/examples) has three apps made from this template:
-Mbed TLS, an FFT with KISS FFT, and three classic puzzles.
+sensor fusion with x-io Fusion, a Kalman filter with TinyEKF, and plain algorithms with no library.
 
 ## What a run can test
 
@@ -154,8 +154,10 @@ register (that faults), so drivers, an RTOS or a HAL won't run here.
 - The stack is 16 KB and the heap 8 KB. Change them with `STACK_SIZE` and `APP_HEAP_SIZE` in
   `board/Makefile`.
 - Your test data goes in flash, in a `const` array. A run has no input.
-- libtock-c builds with software floating point (`-mfloat-abi=soft`), so `float` and `double` math
-  runs in software on every board. The results are right, just slower than with an FPU.
+- On the four Arm boards, `board/Makefile` adds `-mfloat-abi=softfp -mfpu=fpv4-sp-d16`, so your
+  `float` math runs on the single-precision FPU. libtock-c ships a soft-float newlib, so library
+  calls like `sinf` and all `double` math still run in software, and so does all float math on
+  the XIAO, which has no FPU.
 - `size_t` is 32 bits on these cores.
 - `<vector>` and `<string>` cost about 36 KB of flash. `<iostream>` costs about 210 KB, so use
   `printf`.

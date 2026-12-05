@@ -27,7 +27,7 @@ else ifeq ($(HILSHARE_BOARD),nrf52840-dk)
   TOCK_TARGETS := cortex-m4|cortex-m4.0x00040080.0x20010000
   override CPPFLAGS += -DHILSHARE_BOARD_NRF52840_DK
 else ifeq ($(HILSHARE_BOARD),nucleo-h753zi)
-  # Position-independent Cortex-M7 code, with soft-float calls as the other Arm builds.
+  # Position-independent Cortex-M7 code, with the FPU of the other Arm builds.
   TOCK_TARGETS := cortex-m7
   override CPPFLAGS += -DHILSHARE_BOARD_NUCLEO_H753ZI
 else
@@ -61,6 +61,12 @@ include $(TOCK_USERLAND_BASE_DIR)/AppMakefile.mk
 
 # libtock-c appends -Os to CPPFLAGS. The last -O flag wins.
 override CPPFLAGS += -O2
+
+# The FPU inside each function, with the soft-float calling convention of the libtock-c newlib.
+# Each Arm core here has the single-precision FPv4-SP-D16 set. CPPFLAGS_<architecture> follows
+# the -mfloat-abi=soft of libtock-c on each compile and link line.
+override CPPFLAGS_cortex-m4 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
+override CPPFLAGS_cortex-m7 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
 
 # Each object file keeps the directory of its source, so two sources can have one file name.
 $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir $(C_SRCS) $(CXX_SRCS)))))
