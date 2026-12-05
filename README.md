@@ -5,22 +5,8 @@
 
 Push your C or C++ code, and it runs on five real dev boards on my desk: a Nucleo-F411RE, a
 Raspberry Pi Pico 2, a XIAO ESP32-C3, an nRF52840-DK and a Nucleo-H753ZI. The result is a check on
-your commit. You need no board, no token and no secret, and it is free.
-
-![The Raspberry Pi 500, the USB hub and the five dev boards on my desk](https://raw.githubusercontent.com/hilshare/.github/main/profile/boards.jpg)
-
-*the gang's all here*
-
-Your code runs as a Tock app. Tock is a small operating system that keeps your code away from the
-hardware, so a bug in your code cannot break a board. `build-tab.sh` makes your app file, a TAB,
-with one build for each board in one file.
-
-The service takes a GitHub account that is 30 days old or more.
-
-All green? 🎉 Show your results in
-[Show and tell](https://github.com/orgs/hilshare/discussions/categories/show-and-tell), and add the
-badge to your README. Did HILShare help a paper, a class or a blog post?
-[Cite it](https://github.com/hilshare/action#cite-hilshare).
+your commit. You need no board, no token and no secret, and it is free. Your GitHub
+account must be 30 days old or more.
 
 ## Use
 
@@ -65,6 +51,8 @@ before you time it.
 
 ## Build
 
+`build-tab.sh` makes your app file, a TAB, with one build for each board in one file.
+
 Install `arm-none-eabi-gcc`, `riscv64-unknown-elf-gcc`, `unzip` and elf2tab 0.13.0. Then, from
 `board/`:
 
@@ -99,6 +87,10 @@ reports. Before the run, HILShare checks the TAB against the board. A TAB with a
 at exit 2, and the error message tells you the fix.
 
 ## What a run can test
+
+Your code runs as an app on [Tock](https://github.com/tock/tock), an embedded operating system
+written in Rust. Tock isolates each app with hardware memory protection. Thus a bug in your app
+stops only your app, and the board stays up.
 
 A run tests code that computes. The kernel gives an app a console, a cycle counter, the clock rate
 and an alarm. The app runs unprivileged, in its own flash and RAM. It cannot use a peripheral, an
@@ -357,6 +349,13 @@ Set a budget from the value that most runs give.
 | `crc32` | XIAO ESP32-C3 | 33.01 | 37 |
 | `crc32` | nRF52840-DK | 103.54 | 114 |
 | `crc32` | Nucleo-H753ZI | 8.58 | 30 |
+
+## Show your results
+
+All green? 🎉 Show your results in
+[Show and tell](https://github.com/orgs/hilshare/discussions/categories/show-and-tell), and add the
+badge to your README. Did HILShare help a paper, a class or a blog post?
+[Cite it](https://github.com/hilshare/action#cite-hilshare).
 
 ## Licence
 
