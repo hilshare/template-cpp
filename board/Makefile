@@ -41,8 +41,8 @@ HILSHARE_ARCHITECTURE := $(firstword $(subst |, ,$(TOCK_TARGETS)))
 KERNEL_MINOR_VERSION := 3
 # On the Nucleo-F411RE, the MPU block of a process is a power of two and starts at a multiple of
 # half its size, so 64 KB is the largest block above the kernel. The kernel takes 1128 bytes of
-# it. Thus, minimum_ram_size in the TBF must not be above 64408 bytes, and preflight refuses a
-# larger app.
+# it. So minimum_ram_size in the TBF can't go above 64408 bytes, and preflight refuses a larger
+# app.
 STACK_SIZE := 16384
 APP_HEAP_SIZE := 8192
 
@@ -62,9 +62,10 @@ include $(TOCK_USERLAND_BASE_DIR)/AppMakefile.mk
 # libtock-c appends -Os to CPPFLAGS. The last -O flag wins.
 override CPPFLAGS += -O2
 
-# The FPU inside each function, with the soft-float calling convention of the libtock-c newlib.
-# Each Arm core here has the single-precision FPv4-SP-D16 set. CPPFLAGS_<architecture> follows
-# the -mfloat-abi=soft of libtock-c on each compile and link line.
+# Use the FPU inside each function, but keep the soft-float calling convention, so the soft-float
+# newlib of libtock-c still links. Every Arm core here has the single-precision FPv4-SP-D16 set.
+# CPPFLAGS_<architecture> comes after the -mfloat-abi=soft of libtock-c on each compile and link
+# line, so these flags win.
 override CPPFLAGS_cortex-m4 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
 override CPPFLAGS_cortex-m7 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
 

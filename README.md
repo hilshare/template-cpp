@@ -64,8 +64,8 @@ Each one takes an optional last argument: `{.samples = 10}` times 10 runs, `{.wa
 the cold time, and `{.budget = ...}` fails the check when it gets slow (see [Budgets](#budgets)).
 
 - A result can be a number, a `bool` or a `Hexadecimal`. `Hexadecimal{value}` prints a `uint32_t`
-  as eight hex digits. For your own type, write a `format_answer` next to it; the examples
-  repository has one for a digest. To test more than one value, return a `bool`:
+  as eight hex digits. For your own type, write a `format_answer` next to it. To test more than
+  one value, return a `bool`:
 
   ```cpp
   check(run, "parse", true, [] { return parse("1") == 1 && parse("2") == 2; });
