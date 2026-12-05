@@ -5,23 +5,29 @@
 
 Push your C or C++ code, and it runs on five real dev boards on my desk: a Nucleo-F411RE, a
 Raspberry Pi Pico 2, a XIAO ESP32-C3, an nRF52840-DK and a Nucleo-H753ZI. The result shows up as a
-check on your commit, in about 2 to 3 minutes when the queue is empty. You need no board, no token
-and no secret, and it is free. Your GitHub account must be 30 days old or more.
+check on your commit, in about 2 to 3 minutes when the queue is empty. It's free.
 
-## Use
+You don't need to install anything: GitHub Actions builds your code, and my Pi runs it. No board,
+no toolchain, no token and no secret. Your GitHub account must be at least 30 days old.
 
-For a new repository:
+## Start
 
-1. Select **Use this template** on GitHub. The first push starts a run on each board.
-2. Replace `text`, `crc32` and the check in `board/main.cc` with your own checks.
-3. Add your own copyright line for your own code. `LICENSE` stays with this code. In the two badge
-   lines at the top of this file, change `hilshare/template-cpp` to your repository.
+1. Click **Use this template** on GitHub. The first push runs on all five boards.
+2. Put your own checks in `board/main.cc` in place of the `crc32` example. You can edit it right
+   on GitHub.
+3. Push, and open the run in the **Actions** tab. Its summary has a table with the time of each
+   check on each board.
+4. In the second badge line at the top of this file, change `hilshare/template-cpp` to your
+   repository. Add your own copyright line for your own code; `LICENSE` stays with this code.
 
-For a repository that you already have:
+`.github/dependabot.yml` opens a pull request once a month when an action in the workflow has a new
+version. Delete it if you don't want that.
+
+## Add it to a repository you already have
 
 1. Copy `board/` and `.github/workflows/board.yml` into your repository.
-2. Add your sources and your include path to `board/Makefile`, above the `include` line. A path can
-   start with `..`. `C_SRCS` holds C files, and `CXX_SRCS` holds C++ files.
+2. Add your sources and your include path to `board/Makefile`, above the `include` line. Paths can
+   start with `..`. `C_SRCS` holds C files, and `CXX_SRCS` holds C++ files:
 
    ```make
    C_SRCS := $(shell find ../src -name '*.c')
@@ -32,142 +38,46 @@ For a repository that you already have:
 3. Add your checks to `board/main.cc`.
 4. If your repository uses git submodules, add `submodules: recursive` to `actions/checkout` in
    `board.yml`.
+5. If your main branch isn't `main`, change `branches: [main]` in `board.yml`.
 
-This template does not run CMake. List the sources in `board/Makefile`, and copy the defines of your
+The template doesn't run CMake. List your sources in `board/Makefile`, and copy the defines of your
 CMake project to `CPPFLAGS`.
-
-The name `my-app` can stay. To change it, change `PACKAGE_NAME` in `board/Makefile`, and in
-`board.yml` the `app` path and the artifact names `my-app-tab` (two places) and `my-app-elf`.
-The name must be about 50 bytes or less, because elf2tab stops with a panic on a longer name.
-
-To run on fewer boards, remove the board from `HILSHARE_BOARDS` in `board/Makefile`.
-`board: all` in `board.yml` then runs each board that the TAB holds.
-
-## A surprise
-
-The Raspberry Pi Pico 2 and the XIAO ESP32-C3 run code from external flash through a cache. The
-first run of a short function is slow, because the cache is cold. To time it warm, run it one time
-before you time it.
-
-## Build
-
-`build-tab.sh` makes your app file, a TAB. A TAB holds one TBF for each board, and a TBF is your
-app, built for the core and the addresses of one board.
-
-Install `arm-none-eabi-gcc`, `riscv64-unknown-elf-gcc`, `unzip` and elf2tab 0.13.0. Then, from
-`board/`:
-
-```sh
-./fetch-dependencies.sh
-./build-tab.sh
-```
-
-Use GCC 13, as on Ubuntu 24.04. libtock-c selects its precompiled newlib and libc++ from the major
-version of each compiler, so another version can give other figures.
-`./fetch-dependencies.sh` gets libtock-c at a pinned commit into `third-party/`, and applies
-`libtock-c-init-array.patch`: the crt0 of libtock-c `658273f8` and of
-[tock/libtock-c#606](https://github.com/tock/libtock-c/pull/606). With it, a NULL pointer stays NULL
-after the relocation, crt0 calls the global constructors before `main`, and it calls the
-`.fini_array` functions at `exit`. The first build downloads newlib and libc++ for libtock-c, about
-600 MB. The TAB is `board/build/my-app.tab`.
-
-`build-tab.sh` runs `make` one time for each board of `HILSHARE_BOARDS`, with `HILSHARE_BOARD` set
-to the board name and `-j` for a parallel build, then `make tab` puts the five TBFs in one TAB:
-
-| Board | TBF name | Code |
-|---|---|---|
-| `nucleo-f411re` | `cortex-m4` | Position-independent |
-| `raspberry-pi-pico-2` | `cortex-m4.0x10040080.0x20008000` | Position-independent |
-| `xiao-esp32c3` | `rv32imc.0x42100080.0x3FCA0000` | Code at `0x42100080`, RAM at `0x3FCA0000` |
-| `nrf52840-dk` | `cortex-m4.0x00040080.0x20010000` | Position-independent |
-| `nucleo-h753zi` | `cortex-m7` | Position-independent, for the Cortex-M7 |
-
-Each board has its own build directory, `board/build/<board>/`, because each build has its own board
-define. `Makefile` sets `KERNEL_MINOR_VERSION := 3`, the version that the Tock release-2.3.0 kernel
-reports. Before the run, HILShare checks the TAB against the board. A TAB with another value ends
-at exit 2, and the error message tells you the fix.
-
-## What a run can test
-
-Your code runs as an app on [Tock](https://github.com/tock/tock), an embedded operating system
-written in Rust. Tock keeps each app in its own memory with the memory protection hardware of the
-chip. If your app crashes, only your app stops, and the board stays up for the next person.
-
-HILShare is for code that computes: algorithms, parsers, crypto, math. The kernel gives an app a
-console, a cycle counter, the clock rate and an alarm. The app runs unprivileged, in its own flash
-and RAM. It cannot touch a peripheral, an interrupt or a register of the core, and such an access
-faults. So drivers, an RTOS or a HAL do not run here.
-
-| Limit | Nucleo-F411RE | Raspberry Pi Pico 2 | XIAO ESP32-C3 | nRF52840-DK | Nucleo-H753ZI |
-|---|---|---|---|---|---|
-| Core | Cortex-M4F at 100 MHz | Cortex-M33 at 150 MHz | RV32IMC at 160 MHz | Cortex-M4F at 64 MHz | Cortex-M7 at 400 MHz |
-| Flash, with the TBF header | 256 KB | 512 KB | 512 KB | 256 KB | 512 KB |
-| Most RAM for the stack, the heap and the static data, as `minimum_ram_size` | 64408 bytes | 498552 bytes | 256448 bytes | 129944 bytes | 64184 bytes |
-| Stack | 16 KB, with `STACK_SIZE` in `board/Makefile` | The same | The same | The same | The same |
-| Heap | 8 KB, with `APP_HEAP_SIZE` in `board/Makefile` | The same | The same | The same | The same |
-| Time | 10 s, about 10⁹ cycles | 10 s, about 1.5 × 10⁹ cycles | 10 s, about 1.6 × 10⁹ cycles | 10 s, about 6.4 × 10⁸ cycles | 10 s, about 4 × 10⁹ cycles |
-
-- Above the RAM limit of a board, the run on that board ends at exit 2, and the error message gives
-  the limit. The Nucleo-H753ZI (64184 bytes) sets the RAM limit of an app that runs on the five
-  boards.
-- The console: on the Nucleo-F411RE, a check takes about 2.5 ms, so one run holds about 3900
-  checks. Use this figure as a guide for the other boards.
-- A sleep counts in the time.
-- Your test data goes in flash, in a `const` array. A run has no input.
-
-The C++ standard library has these costs in flash:
-
-| Header | Flash |
-|---|---|
-| `<vector>`, `<string>` | About 36 KB |
-| `<iostream>` | About 210 KB. Use `printf` |
-
-libtock-c builds each Cortex-M app with `-mfloat-abi=soft`, so floating-point math runs in software on
-each board. This is also true on the four Arm boards, where the FPU is on.
-The RV32IMC core has no FPU. The results are correct, and the code takes more time than firmware that
-uses an FPU. `size_t` has 32 bits, so a value that you copy from a 64-bit host can differ.
 
 ## Write your checks
 
-The tests of your library do not run on the board. Copy each test into one check:
+Your test suite doesn't run on the board, so each test becomes a check:
 
 | Call | The check passes if |
 |---|---|
 | `check(run, name, expected, task)` | The result equals `expected` |
 | `check_close(run, name, expected, tolerance, task)` | `\|result − expected\| ≤ tolerance`, for `double` |
-| `check_within_budget(run, name, expected, budget, task)` | The result equals `expected`, and the time is not above the limit of `budget` for the board |
+| `check_within_budget(run, name, expected, budget, task)` | The result equals `expected`, and the time is within the `budget` of the board |
 
-- `task` is a lambda that returns the result. It runs one time, and each call prints a line with the
-  time and the stack.
-- A `Budget` has one limit in microseconds for each board:
-
-  ```cpp
-  constexpr Budget parse_budget{
-      .nucleo_f411re = 40, .raspberry_pi_pico_2 = 30, .xiao_esp32c3 = 35, .nrf52840_dk = 120, .nucleo_h753zi = 10};
-  ```
-
-- An answer can be a number, a `bool` or a `Hexadecimal`. A number prints in full decimal, and
-  `Hexadecimal{value}` prints a `uint32_t` as eight hexadecimal digits. Another type needs an
-  overload of `format_answer`.
-- To test more than one value, return a `bool`:
+- `task` is a lambda that returns the result. It runs one time, and each check prints a line with
+  its time and stack use.
+- A result can be a number, a `bool` or a `Hexadecimal`. `Hexadecimal{value}` prints a `uint32_t`
+  as eight hex digits. Another type needs an overload of `format_answer` in `board/run.h`. To test
+  more than one value, return a `bool`:
 
   ```cpp
   check(run, "parse", true, [] { return parse("1") == 1 && parse("2") == 2; });
   ```
 
-- To test many values in one line of the log, return a count of the failures.
-- `keep` holds a value in the timed section, out of the reach of the optimizer.
-- A space in a name or in a result prints as `_`. The check `"parse valid input"` prints as
-  `parse_valid_input`.
-- If an answer is incorrect, the line also holds `expected=`.
-- To find an expected value, run the check with any value, then read `answer` from the log.
-- The define `HILSHARE_BOARD_NUCLEO_F411RE`, `HILSHARE_BOARD_RASPBERRY_PI_PICO_2`,
-  `HILSHARE_BOARD_XIAO_ESP32C3`, `HILSHARE_BOARD_NRF52840_DK` or `HILSHARE_BOARD_NUCLEO_H753ZI` names the board of the build, for code that differs between the
-  boards.
+- To test many values in one line, return a count of the failures.
+- `keep(value)` stops the optimizer from computing the answer at build time. Pass your inputs
+  through it, as the `crc32` example does.
+- To find an expected value, run the check with any value, then read `answer` in the log.
+- A space or `=` in a name or a result prints as `_`.
+- `HILSHARE_BOARD_NUCLEO_F411RE`, `HILSHARE_BOARD_RASPBERRY_PI_PICO_2`, `HILSHARE_BOARD_XIAO_ESP32C3`,
+  `HILSHARE_BOARD_NRF52840_DK` and `HILSHARE_BOARD_NUCLEO_H753ZI` are defined for their own board, for
+  code that differs between the boards.
+- To print your own debug lines, use `printf`. A line of your own must not start with `HILSHARE_`.
+
+### An example with a library
 
 To test the SHA-256 of Mbed TLS:
 
-1. Add one line to the end of `board/fetch-dependencies.sh`, with a pinned commit:
+1. Add a line to the end of `board/fetch-dependencies.sh`, with a pinned commit:
 
    ```sh
    # Mbed TLS v3.6.7.
@@ -182,22 +92,21 @@ To test the SHA-256 of Mbed TLS:
        -DMBEDTLS_CONFIG_FILE='"my_mbedtls_config.h"'
    ```
 
-3. Write `board/my_mbedtls_config.h`. The name must differ from `mbedtls_config.h`, because Mbed TLS
-   finds its own file of that name first.
+3. Write `board/my_mbedtls_config.h`. Don't call it `mbedtls_config.h`, because Mbed TLS finds its
+   own file of that name first.
 
    ```c
    #define MBEDTLS_SHA256_C
    ```
 
-4. Add this line to `board/main.cc`, below the other `#include` line. The header of Mbed TLS has its
-   own `extern "C"`.
+4. Include the header in `board/main.cc`. It has its own `extern "C"`.
 
    ```cpp
    #include <mbedtls/sha256.h>
    ```
 
-5. Add one check to `main`, before `finish_run(run)`. The expected value is the first four bytes of
-   the SHA-256 of `abc`.
+5. Add a check to `main`, before `finish_run(run)`. The expected value is the first four bytes of
+   the SHA-256 of `abc`:
 
    ```cpp
    check(run, "sha256_abc", Hexadecimal{0xBA7816BF}, [] {
@@ -210,107 +119,168 @@ To test the SHA-256 of Mbed TLS:
    });
    ```
 
-6. Push. The job log shows the check line of each board.
+[hilshare/examples](https://github.com/hilshare/examples) has three apps made from this template:
+Mbed TLS, an FFT with KISS FFT, and three classic puzzles.
 
-[hilshare/examples](https://github.com/hilshare/examples) has three apps made from this template, each
-on the five boards: Mbed TLS, an FFT of KISS FFT, and three problems with fixed inputs.
+## What a run can test
 
-## Build errors
+Your code runs as an app on [Tock](https://github.com/tock/tock), an embedded operating system
+written in Rust. Tock keeps each app in its own memory with the memory protection hardware of the
+chip. If your app crashes, only your app stops, and the board stays up for the next person.
 
-| Text in the build log | Correction |
-|---|---|
-| `no board define: build with ./build-tab.sh` | Build with `./build-tab.sh` |
-| `undefined reference` to a C function, from `main.cc` | Put the C header inside `extern "C" { }` |
-| `undefined reference to _gettimeofday` | The boards have no wall clock. `time()` and `std::chrono` do not link. Time a section with `check`, and give the library a fixed time |
-| `undefined reference to __tls_get_addr` | The app has one thread, so `thread_local` has no use. Add `-Dthread_local=` to `CPPFLAGS` |
-| `undefined reference to __atomic_fetch_add_8` | These cores have no 64-bit atomics. The app has one thread, so a plain `uint64_t` is safe |
-| `multiple definition of yield` | libtock-c defines `yield`, `command`, `subscribe`, `allow` and `memop`. Add `-Dyield=library_yield` to `CPPFLAGS` |
-| `exception handling disabled` | The template uses `-fno-exceptions`. The library must build without exceptions |
-| `cannot use 'typeid' with '-fno-rtti'` | The template uses `-fno-rtti`. The library must build without RTTI |
-| `thread` is not a member of `std` | The app has one thread. `std::thread` does not exist here |
+HILShare is for code that computes: algorithms, parsers, crypto, math. Your app gets a console, a
+cycle counter, the clock rate and an alarm. It can't touch a peripheral, an interrupt or a core
+register (that faults), so drivers, an RTOS or a HAL won't run here.
 
-## Failures with no build error
+| Limit | Nucleo-F411RE | Raspberry Pi Pico 2 | XIAO ESP32-C3 | nRF52840-DK | Nucleo-H753ZI |
+|---|---|---|---|---|---|
+| Core | Cortex-M4F at 100 MHz | Cortex-M33 at 150 MHz | RV32IMC at 160 MHz | Cortex-M4F at 64 MHz | Cortex-M7 at 400 MHz |
+| Flash | 255 KB | 511 KB | 511 KB | 255 KB | 511 KB |
+| RAM for the stack, the heap and the static data | 60 KB | 484 KB | 248 KB | 124 KB | 60 KB |
+| Time | 10 s | 10 s | 10 s | 10 s | 10 s |
 
-| Failure | Reason and correction |
-|---|---|
-| A `.a` file from another build faults | A Cortex-M app reads its data through `r9`. Build the library from source, or with `-fPIC -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative`. The XIAO build has fixed addresses, and it needs a library built for `rv32imc` |
-| Assembly code faults | On a Cortex-M, your assembly must keep `r9`, and it must not use an absolute address |
-| `fopen` fails | The boards have no file system. Put your data in flash |
+- An app that runs on all five boards must fit the smallest: 60 KB of RAM.
+- The stack is 16 KB and the heap 8 KB. Change them with `STACK_SIZE` and `APP_HEAP_SIZE` in
+  `board/Makefile`.
+- Your test data goes in flash, in a `const` array. A run has no input.
+- libtock-c builds with software floating point (`-mfloat-abi=soft`), so `float` and `double` math
+  runs in software on every board. The results are right, just slower than with an FPU.
+- `size_t` is 32 bits on these cores.
+- `<vector>` and `<string>` cost about 36 KB of flash. `<iostream>` costs about 210 KB, so use
+  `printf`.
 
-## Read a failure
+Two things that surprise people:
+
+- The Pico 2 and the XIAO run code from external flash through a cache, so the first run of a
+  short function is slow. To time it warm, run it once before you time it.
+- The nRF52840-DK and the Nucleo-H753ZI are slower than they could be for now: the nRF keeps its
+  flash cache off and the H753 its data cache off. Fixing both is on my list.
+
+## When a run fails
+
+Each board gets its own result, and the run summary has a section for each board.
 
 | Exit | Meaning | What to do |
 |---|---|---|
-| 1 | The app reported `FAIL` | Read the check lines |
-| 2 | The TAB fails preflight | The error message tells you the fix |
-| 5 | The kernel did not load the app, or the app did not start a run | The error message gives the reason of the kernel. With no reason, look for a fault in code that runs before `main` |
-| 6 | The run did not end | A failed `assert` prints its file and its line. After a hang, the last `running` line names the check |
-| 7 | A line that HILShare cannot read | Read the last lines of the log. A check line with an `=` in its name is one cause |
-| 8 | Three attempts gave no verdict | The app printed no `HILSHARE_START_EXECUTION` and did not exit. Look for a hang before the first check |
-| 9 | The app faulted | Read `reason`, `addr` and `pc` on the fault line |
+| 1 | A check failed | Read the check lines |
+| 2 | The app doesn't fit the board | The error message tells you the fix |
+| 5 | The app didn't start | The error message gives the reason. With no reason, look for a crash in code that runs before `main`, like a global constructor |
+| 6 | The run didn't end | A failed `assert` prints its file and line. After a hang, the last `running` line names the check |
+| 7 | HILShare can't read a line | Read the last lines of the log. A line of your own that starts with `HILSHARE_` is one cause |
+| 8 | Three tries gave no result | The app printed no `HILSHARE_START_EXECUTION` and didn't exit. Look for a hang before the first check |
+| 9 | The app crashed | The **where it crashed** job of the run gives the function and the source line |
 
-Each board gives its own exit code, and the step summary has one section for each board. An `assert`
-ends the run, so the later checks do not run. The check lines above it stay in the log.
+An `assert` ends the run, so the checks after it don't run. The check lines before it stay in the
+log.
 
-To find the source line of a fault, download the artifact `my-app-elf` from the workflow run and
-unzip it. Then run `board/addr2line.sh` with the board, the value of `pc` and the directory of the
-artifact:
+After a crash on a Cortex-M board, a fault line with no `pc` is usually a stack overflow: the
+address is just below the app RAM (for example `0x20003f48`). Make `STACK_SIZE` bigger, or use less
+stack.
 
-```sh
-./addr2line.sh nucleo-f411re 0x08040a3c ~/Downloads/my-app-elf
+## Budgets
+
+A budget makes a check fail when it gets slower than a limit you set, in microseconds:
+
+```cpp
+constexpr Budget parse_budget{.nucleo_f411re = 40, .xiao_esp32c3 = 35};
+check_within_budget(run, "parse", 123, parse_budget, [] { return parse("123"); });
 ```
 
-After a local build, leave out the directory. On Ubuntu,
-`sudo apt-get install binutils-arm-none-eabi binutils-riscv64-unknown-elf` installs the two
-`addr2line` tools.
+A board that the budget leaves out has no limit. A good start is 1.1 × the time that the run
+summary shows. These are real boards, so the times move a little between runs. Measure again after
+you change the compiler, the libtock-c commit or the flags in `board/Makefile`. A kernel update can
+move a time too; the [action release notes](https://github.com/hilshare/action/releases) list each
+one.
 
-A stack overflow writes below the app RAM, so it gives exit 9:
+## Build on your own machine
 
-| Board | `reason` | `addr` | `pc` |
-|---|---|---|---|
-| Nucleo-F411RE | `mpu_stacking` or `mpu_data` | Just below the start of the app RAM, for example `0x20003f48` | Absent, because the stack holds no exception frame |
-| Raspberry Pi Pico 2 | `mpu_stacking` or `mpu_data` | Just below the start of the app RAM, for example `0x200041e8` | Absent, because the stack holds no exception frame |
-| XIAO ESP32-C3 | `pmp_store` | Just below `0x3FCA0000`, for example `0x3fc9ff70` | Present |
-| nRF52840-DK | `mpu_stacking` or `mpu_data` | Just below the start of the app RAM | Absent, because the stack holds no exception frame |
-| Nucleo-H753ZI | `mpu_stacking` or `mpu_data` | Just below the start of the app RAM | Absent, because the stack holds no exception frame |
+You don't need this to use HILShare, but it's handy for fast build checks.
 
-On the Nucleo-F411RE, the app RAM starts at `0x20004000` for a `minimum_ram_size` up to 31640 bytes,
-and at `0x20008000` above that.
+1. Install the toolchains, `unzip` and elf2tab 0.13.0. On Ubuntu 24.04:
 
-## Use your runs
+   ```sh
+   sudo apt-get install gcc-arm-none-eabi gcc-riscv64-unknown-elf unzip
+   cargo install elf2tab --version 0.13.0 --locked
+   ```
 
-An owner has 60 runs in a day, for all its repositories. Each board of a push is one run, so each push
-to `main` and each push to a pull request uses five runs. A new push to a pull request replaces its
-queued job. A cancelled or expired job counts as a run. To keep a commit from a run, add `[skip ci]`
-to its message. Do not use `paths-ignore` with a required check, because GitHub leaves that check
-pending for a skipped workflow. The step prints the runs that you have left, for example
-`52 of 60 runs left today`.
+2. From `board/`, run `./fetch-dependencies.sh`, then `./build-tab.sh`. The app file is
+   `board/build/my-app.tab`.
 
-## The rules of a run
+The first build downloads newlib and libc++ for libtock-c, about 600 MB. libtock-c picks them by the
+major version of your GCC, so use GCC 13, as on Ubuntu 24.04 and in the workflow. Another version
+can fail to link, or give other times. I build on Ubuntu; macOS should work with GCC 13, but I
+haven't tried it.
 
-- A run has 10 s from the boot line to the exit line, and a sleep counts. The run ends after that
-  time.
-- `cycles` must not time a section that sleeps. The CPU sleeps in `WFI`, and on the Nucleo-F411RE
-  the debug probe controls whether `CYCCNT` counts there. Time such a section with the ticks of the
-  alarm driver, driver number `0x0`. Command 1 of that driver gives the tick rate.
-- On the Nucleo-F411RE, a probe reset halts the core for about 24 ms. The alarm counts through the
-  halt, and `CYCCNT` does not. An app that compares the two must wait 100 ms after the reset.
-- A timed section starts from a cold cache. To time it warm, run it one time before you time it.
-- The kernel runs a timer at the end of each timeslice: 100 ms, and 40 ms on the Nucleo-H753ZI. A
-  task above the timeslice includes kernel time. The `timeslices` field of the exit line gives the count.
-- A pull request from a fork or from Dependabot gets no sign-in token from GitHub. The action prints
-  a notice, the check stays green, and the boards run after the merge.
+`build-tab.sh` builds the app once for each board, at the addresses of that board, and packs the
+builds into one TAB file.
 
-The app prints the lines of the [HILShare contract](https://github.com/hilshare/action/blob/main/SPECS.md).
-The app decides `PASS` or `FAIL`. HILShare copies that verdict to the exit code. The
-[action](https://github.com/hilshare/action) gives the exit codes and the limits, and each run accepts
-the [terms](https://github.com/hilshare/action/blob/main/TERMS.md).
+To run on fewer boards, remove them from `HILSHARE_BOARDS` in `board/Makefile`. To rename the app,
+change `PACKAGE_NAME` in `board/Makefile` and `APP` in `board.yml`. Keep the name under about 50
+bytes, because elf2tab panics on a longer one.
 
-## Output
+| Text in the build log | Fix |
+|---|---|
+| `no board define: build with ./build-tab.sh` | Build with `./build-tab.sh` |
+| `add an overload of format_answer` | The result type of a check has no printer. Return a number, a `bool` or a `Hexadecimal`, or add an overload |
+| `undefined reference` to a C function, from `main.cc` | Put the C header inside `extern "C" { }` |
+| `undefined reference to _gettimeofday` | The boards have no wall clock, so `time()` and `std::chrono` don't link. Give the library a fixed time |
+| `undefined reference to __tls_get_addr` | The app has one thread. Add `-Dthread_local=` to `CPPFLAGS` |
+| `undefined reference to __atomic_fetch_add_8` | These cores have no 64-bit atomics. The app has one thread, so a plain `uint64_t` is safe |
+| `multiple definition of yield` | libtock-c defines `yield`, `command`, `subscribe`, `allow` and `memop`. Add `-Dyield=library_yield` to `CPPFLAGS` |
+| `exception handling disabled` | The template builds with `-fno-exceptions`. The library must build without exceptions |
+| `cannot use 'typeid' with '-fno-rtti'` | The template builds with `-fno-rtti`. The library must build without RTTI |
+| `thread` is not a member of `std` | The app has one thread, so `std::thread` doesn't exist here |
 
-A run on a Nucleo-F411RE with HILShare kernel `0.4.1`. `␞` is the byte `0x1E`. The kernel prints the
-lines that start with `␞`, and the app prints the other lines. The other boards print the same
-lines with their own figures.
+Some code builds fine and crashes on the board:
+
+| Code | Why, and the fix |
+|---|---|
+| A prebuilt `.a` file | A Cortex-M app reads its data through `r9`. Build the library from source, or with `-fPIC -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative`. The XIAO needs a library built for `rv32imc` |
+| Assembly | On a Cortex-M, your assembly must keep `r9`, and it must not use an absolute address |
+| `fopen` | The boards have no file system. Put your data in flash |
+
+## Your daily runs
+
+Each account has 60 runs a day, for all its repositories. Each board of a push is one run, so a
+push uses five. A new push to a pull request replaces its queued job, but a cancelled job still
+counts. To skip the boards for a commit, add `[skip ci]` to its message. The run summary shows how
+many runs you have left.
+
+## The fine print
+
+- A run has 10 s from boot to exit, and a sleep counts.
+- Don't time a section that sleeps with `cycles`: the CPU sleeps in `WFI`, and on the Nucleo-F411RE
+  the cycle counter can stop there. Use the alarm ticks instead (driver `0x0`; command 1 gives the
+  tick rate).
+- The kernel takes the CPU at the end of each timeslice: 100 ms, and 40 ms on the Nucleo-H753ZI. A
+  longer task includes some kernel time. The `timeslices` figure of the run gives the count.
+- A pull request from a fork or from Dependabot gets no sign-in token from GitHub, so the boards
+  don't run for it, and its check stays green. The boards run after the merge.
+- The app prints the lines of the [HILShare contract](https://github.com/hilshare/action/blob/main/SPECS.md),
+  and it decides `PASS` or `FAIL`. The [action](https://github.com/hilshare/action) has the exit
+  codes and the limits, and each run accepts the
+  [terms](https://github.com/hilshare/action/blob/main/TERMS.md).
+- To find the source line of a crash by hand, download the `my-app-elf` artifact of the run, unzip
+  it, and run `board/addr2line.sh` with the board, the `pc` and the folder:
+  `./addr2line.sh nucleo-f411re 0x08040a3c ~/Downloads/my-app-elf`. After a local build, leave out
+  the folder.
+- `./fetch-dependencies.sh` gets libtock-c at a pinned commit and applies
+  `libtock-c-init-array.patch`, the crt0 of [tock/libtock-c#606](https://github.com/tock/libtock-c/pull/606).
+  With it, crt0 calls your global constructors before `main` and the `.fini_array` functions at
+  `exit`, and a NULL pointer stays NULL after relocation.
+- `Makefile` sets `KERNEL_MINOR_VERSION := 3`, the version that the Tock 2.3 kernel reports. Each
+  board builds in its own folder, `board/build/<board>/`, and gets its own TBF in the TAB:
+
+  | Board | TBF name |
+  |---|---|
+  | `nucleo-f411re` | `cortex-m4` |
+  | `raspberry-pi-pico-2` | `cortex-m4.0x10040080.0x20008000` |
+  | `xiao-esp32c3` | `rv32imc.0x42100080.0x3FCA0000` (code and RAM at fixed addresses) |
+  | `nrf52840-dk` | `cortex-m4.0x00040080.0x20010000` |
+  | `nucleo-h753zi` | `cortex-m7` |
+
+This is the log of a run on a Nucleo-F411RE. The kernel prints the lines that start with `␞` (the
+byte `0x1E`), and your app prints the rest:
 
 ```
 ␞HILSHARE_KERNEL_BOOT version=0.4.1 clock_hz=100000000
@@ -318,44 +288,17 @@ lines with their own figures.
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
 running crc32
-HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=2731 us=27.31 overhead_us=16.55 budget_us=31 stack_bytes=476
+HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=2731 us=27.31 overhead_us=16.55 stack_bytes=476
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
 ␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=576 heap=0 grants=1196 syscalls=37 timeslices=0
 ```
 
-## Budgets
-
-A budget is optional. Each budget here is `ceil(1.1 × us)` of a figure on its board, except the
-budget of the Nucleo-H753ZI. With more than one board, the step summary gives this figure for
-each check. On HILShare kernel `0.4.1`, each figure is below its budget.
-
-The nRF52840-DK and the Nucleo-H753ZI are slow for now. Their kernels keep the flash cache
-(nRF52840-DK) and the data cache (Nucleo-H753ZI) off, so on the Nucleo-H753ZI the time of a check
-also moves with the addresses of the code and the data. A library that you add moves them. The
-fix of both is on my list. Until then, the Nucleo-H753ZI budget of `crc32` is 30 µs.
-
-Measure each budget again after a change to the compiler, the kernel version, the libtock-c commit
-or the flags in `board/Makefile`. A kernel change can turn a budget red with no
-commit of yours, and the release notes of the
-[action](https://github.com/hilshare/action/releases) give each kernel change.
-
-In about one run in ten, `overhead_us` is up to 0.7 µs higher, and `us` is lower by the same amount.
-Set a budget from the value that most runs give.
-
-| Task | Board | `us` | `budget_us` |
-|---|---|---|---|
-| `crc32` | Nucleo-F411RE | 27.28 | 31 |
-| `crc32` | Raspberry Pi Pico 2 | 29.10 | 33 |
-| `crc32` | XIAO ESP32-C3 | 33.01 | 37 |
-| `crc32` | nRF52840-DK | 103.54 | 114 |
-| `crc32` | Nucleo-H753ZI | 8.58 | 30 |
-
 ## Show your results
 
-All green? Show your results in
-[Show and tell](https://github.com/orgs/hilshare/discussions/categories/show-and-tell), and add the
-badge to your README. Did HILShare help a paper, a class or a blog post?
+All green? I'd love to see it in
+[Show and tell](https://github.com/orgs/hilshare/discussions/categories/show-and-tell), and you can
+add the badge to your README. Did HILShare help a paper, a class or a blog post?
 [Cite it](https://github.com/hilshare/action#cite-hilshare).
 
 ## Licence

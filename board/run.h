@@ -28,18 +28,19 @@ constexpr uintptr_t stack_size = HILSHARE_STACK_SIZE;
 constexpr uint32_t stack_pattern = 0xA5A5A5A5;
 // Kept free below the frame of paint_stack, so the fill does not write a live frame.
 constexpr uintptr_t stack_paint_margin = 256;
-// The longest answer of a check line, with its terminator.
+// The longest answer of a check line, with its terminator. A longer answer is cut to 64 bytes.
 constexpr size_t answer_size = 65;
 // The budget of a check with no limit on its time.
 constexpr uint32_t no_budget = UINT32_MAX;
 
-// A time limit in microseconds for each board.
+// A time limit in microseconds for each board. A board that the initializer leaves out has no
+// limit.
 struct Budget {
-  uint32_t nucleo_f411re;
-  uint32_t raspberry_pi_pico_2;
-  uint32_t xiao_esp32c3;
-  uint32_t nrf52840_dk;
-  uint32_t nucleo_h753zi;
+  uint32_t nucleo_f411re = no_budget;
+  uint32_t raspberry_pi_pico_2 = no_budget;
+  uint32_t xiao_esp32c3 = no_budget;
+  uint32_t nrf52840_dk = no_budget;
+  uint32_t nucleo_h753zi = no_budget;
 };
 
 // A uint32_t that prints as eight hexadecimal digits.
@@ -189,26 +190,41 @@ void format_answer(char (&printed)[answer_size], Answer answer) {
     uint64_t magnitude = value < 0 ? ~static_cast<uint64_t>(value) + 1 : static_cast<uint64_t>(value);
     char digits[answer_size];
     format_unsigned(digits, magnitude);
-    snprintf(printed, sizeof(printed), "%s%s", value < 0 ? "-" : "", digits);
+    // A uint64_t has at most 20 decimal digits.
+    snprintf(printed, sizeof(printed), "%s%.20s", value < 0 ? "-" : "", digits);
   } else {
+    static_assert(std::is_integral_v<Answer>, "add an overload of format_answer for this answer type");
     format_unsigned(printed, static_cast<uint64_t>(answer));
   }
 }
 
-// Each white-space character of `text` as `_`, so a check line keeps one field for each key.
-void replace_white_space(char* text) {
-  for (; *text != '\0'; text++) {
-    if (*text == ' ' || *text == '\t' || *text == '\n' || *text == '\r' || *text == '\v' || *text == '\f') {
-      *text = '_';
+// A white-space character or `=`, which would split a field of a check line.
+bool separates_fields(char character) {
+  return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == '\v'
+      || character == '\f' || character == '=';
+}
+
+// Each separator in `text` as `_`, and an empty `text` as `_`, so a check line keeps one field
+// for each key.
+void make_spaceless(char (&text)[answer_size]) {
+  if (text[0] == '\0') {
+    text[0] = '_';
+    text[1] = '\0';
+  }
+  for (char* character = text; *character != '\0'; character++) {
+    if (separates_fields(*character)) {
+      *character = '_';
     }
   }
 }
 
-// Prints `text` with each white-space character as `_`.
-void print_without_white_space(const char* text) {
+// Prints `text` with each separator as `_`, and an empty `text` as `_`.
+void print_spaceless(const char* text) {
+  if (*text == '\0') {
+    putchar('_');
+  }
   for (; *text != '\0'; text++) {
-    bool white_space = *text == ' ' || *text == '\t' || *text == '\n' || *text == '\r' || *text == '\v' || *text == '\f';
-    putchar(white_space ? '_' : *text);
+    putchar(separates_fields(*text) ? '_' : *text);
   }
 }
 
@@ -216,7 +232,7 @@ void print_without_white_space(const char* text) {
 template <typename Answer, typename Task>
 Answer run_task(Run& run, const char* name, Task task, Measurement& measurement) {
   printf("running ");
-  print_without_white_space(name);
+  print_spaceless(name);
   printf("\n");
   Answer answer{};
   measurement = measure(run.timer, [&] {
@@ -232,17 +248,17 @@ void report(Run& run, const char* name, bool answer_is_correct, Answer answer, A
             const Measurement& measurement, uint32_t budget_microseconds) {
   char printed[answer_size];
   format_answer(printed, answer);
-  replace_white_space(printed);
+  make_spaceless(printed);
   uint64_t time = hundredths_of_a_microsecond(run.timer, measurement.cycles);
   uint64_t overhead = hundredths_of_a_microsecond(run.timer, run.timer.overhead_cycles);
   bool passed = answer_is_correct
       && (budget_microseconds == no_budget || time <= static_cast<uint64_t>(budget_microseconds) * 100);
   printf("HILSHARE_CHECK name=");
-  print_without_white_space(name);
+  print_spaceless(name);
   printf(" status=%s answer=%s", passed ? "PASS" : "FAIL", printed);
   if (!answer_is_correct) {
     format_answer(printed, expected);
-    replace_white_space(printed);
+    make_spaceless(printed);
     printf(" expected=%s", printed);
   }
   printf(" cycles=%lu us=%lu.%02lu overhead_us=%lu.%02lu", static_cast<unsigned long>(measurement.cycles),
@@ -266,14 +282,14 @@ void check_within_limit(Run& run, const char* name, Answer expected, uint32_t li
 }
 
 // Passes if the result of task equals expected and the time is not above the limit of budget
-// for this board. A white-space character in name or in the answer prints as `_`.
+// for this board. A white-space character or `=` in name or in the answer prints as `_`.
 template <typename Answer, typename Task>
 void check_within_budget(Run& run, const char* name, Answer expected, Budget budget, Task task) {
   check_within_limit(run, name, expected, budget_microseconds(budget), task);
 }
 
-// Passes if the result of task equals expected. A white-space character in name or in the answer
-// prints as `_`.
+// Passes if the result of task equals expected. A white-space character or `=` in name or in the
+// answer prints as `_`.
 template <typename Answer, typename Task>
 void check(Run& run, const char* name, Answer expected, Task task) {
   check_within_limit(run, name, expected, no_budget, task);

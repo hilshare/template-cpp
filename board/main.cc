@@ -7,8 +7,6 @@ namespace {
 
 const char text[] = "The quick brown fox jumps over the lazy dog";
 constexpr uint32_t crc32_expected = 0x414FA339;
-constexpr Budget crc32_budget{
-    .nucleo_f411re = 31, .raspberry_pi_pico_2 = 33, .xiao_esp32c3 = 37, .nrf52840_dk = 114, .nucleo_h753zi = 30};
 
 // The reflected CRC-32 of IEEE 802.3: polynomial 0xEDB88320, one bit at a time.
 uint32_t crc32(const char* data, size_t length) {
@@ -30,10 +28,18 @@ int main() {
   if (!start_run(run)) {
     return 0;
   }
-  check_within_budget(run, "crc32", Hexadecimal{crc32_expected}, crc32_budget, [] {
+  check(run, "crc32", Hexadecimal{crc32_expected}, [] {
     keep(text);
     return Hexadecimal{crc32(text, sizeof(text) - 1)};
   });
+  // To fail a check when it gets slow, give it a time budget in microseconds. A board that the
+  // budget leaves out has no limit:
+  //
+  // constexpr Budget crc32_budget{.nucleo_f411re = 31, .xiao_esp32c3 = 37};
+  // check_within_budget(run, "crc32", Hexadecimal{crc32_expected}, crc32_budget, [] {
+  //   keep(text);
+  //   return Hexadecimal{crc32(text, sizeof(text) - 1)};
+  // });
   finish_run(run);
   return 0;
 }

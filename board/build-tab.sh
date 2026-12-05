@@ -6,6 +6,6 @@
 set -eu
 cd "$(dirname "$0")"
 for board in $(make --no-print-directory -s hilshare-boards); do
-    make -j "$(nproc)" HILSHARE_BOARD="$board"
+    make -j "$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)" HILSHARE_BOARD="$board"
 done
 make tab
