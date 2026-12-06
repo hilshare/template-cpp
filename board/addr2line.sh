@@ -11,6 +11,20 @@ if [ $# -lt 2 ]; then
 fi
 board=$1
 pc=$2
+# pc goes into $((...)), so it must be a plain hexadecimal number.
+case "$pc" in
+0x*) digits=${pc#0x} ;;
+*) digits= ;;
+esac
+case "$digits" in
+'' | *[!0-9a-fA-F]*)
+    echo "addr2line.sh: pc must be 0x and 1 to 8 hexadecimal digits" >&2
+    exit 2 ;;
+esac
+if [ "${#digits}" -gt 8 ]; then
+    echo "addr2line.sh: pc must be 0x and 1 to 8 hexadecimal digits" >&2
+    exit 2
+fi
 directory=${3:-$(dirname "$0")/build}
 tool=arm-none-eabi-addr2line
 start=
