@@ -8,7 +8,8 @@ Raspberry Pi Pico 2, a XIAO ESP32-C3, an nRF52840-DK and a Nucleo-H753ZI. The re
 check on your commit, in about 2 to 3 minutes when the queue is empty. It's free.
 
 You don't need to install anything: GitHub Actions builds your code, and my Pi runs it. No board,
-no toolchain, no token and no secret. Your GitHub account must be at least 30 days old.
+no toolchain, no token and no secret. Your GitHub account must be at least 30 days old. For a
+repository owned by an organization, it's the organization's age that counts right now.
 
 ## Start
 
@@ -42,6 +43,9 @@ version. Delete it if you don't want that.
 
 The template doesn't run CMake. List your sources in `board/Makefile`, and copy the defines of your
 CMake project to `CPPFLAGS`.
+
+Your library can be plain C or C++, but `board/main.cc` and `hilshare/run.h` are C++20, so keep
+`main.cc` a C++ file.
 
 ## Write your checks
 
@@ -206,10 +210,11 @@ you change the compiler, the libtock-c commit, the hilshare/run commit or the fl
 
 You don't need this to use HILShare, but it's handy for fast build checks.
 
-1. Install the toolchains, `unzip` and elf2tab 0.13.0. On Ubuntu 24.04:
+1. Install the toolchains, `unzip` and elf2tab 0.13.0. elf2tab is a Rust tool, so you need cargo
+   from [rustup](https://rustup.rs) for it. On Ubuntu 24.04:
 
    ```sh
-   sudo apt-get install gcc-arm-none-eabi gcc-riscv64-unknown-elf unzip
+   sudo apt-get install --no-install-recommends gcc-arm-none-eabi gcc-riscv64-unknown-elf unzip
    cargo install elf2tab --version 0.13.0 --locked
    ```
 
@@ -240,6 +245,7 @@ about 50 bytes, because elf2tab panics on a longer one.
 | `exception handling disabled` | The template builds with `-fno-exceptions`. The library must build without exceptions |
 | `cannot use 'typeid' with '-fno-rtti'` | The template builds with `-fno-rtti`. The library must build without RTTI |
 | `thread` is not a member of `std` | The app has one thread, so `std::thread` doesn't exist here |
+| A warning like `-Wfloat-equal` in a library's code | libtock-c turns on extra warnings. They don't stop the build, but to hide one, add `override CPPFLAGS += -Wno-float-equal` below the `include` line of `board/Makefile` |
 
 Some code builds fine and crashes on the board:
 
@@ -287,7 +293,7 @@ have left.
 
   | Board | TBF name |
   |---|---|
-  | `nucleo-f411re` | `cortex-m4` |
+  | `nucleo-f411re` | `cortex-m4.0x08040080.0x20008000` |
   | `raspberry-pi-pico-2` | `cortex-m4.0x10040080.0x20008000` |
   | `xiao-esp32c3` | `rv32imc.0x42100080.0x3FCA0000` (code and RAM at fixed addresses) |
   | `nrf52840-dk` | `cortex-m4.0x00040080.0x20010000` |

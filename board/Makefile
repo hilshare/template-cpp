@@ -11,8 +11,8 @@ HILSHARE_BOARDS := nucleo-f411re raspberry-pi-pico-2 xiao-esp32c3 nrf52840-dk nu
 # BUILDDIR, because the targets of one architecture share their object files.
 HILSHARE_BOARD ?= nucleo-f411re
 ifeq ($(HILSHARE_BOARD),nucleo-f411re)
-  # A position-independent cortex-m4.tbf.
-  TOCK_TARGETS := cortex-m4
+  # Position-independent code, with the first TBF name that the Nucleo-F411RE takes.
+  TOCK_TARGETS := cortex-m4|cortex-m4.0x08040080.0x20008000
   override CPPFLAGS += -DHILSHARE_BOARD_NUCLEO_F411RE
 else ifeq ($(HILSHARE_BOARD),raspberry-pi-pico-2)
   # Position-independent code, with the first TBF name that the Pico 2 takes.
@@ -74,7 +74,7 @@ $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir 
 
 # One TAB with the TBF of each board of HILSHARE_BOARDS. build-tab.sh builds the ELFs first.
 # elf2tab names each TBF from the stem of its ELF.
-HILSHARE_ELF_nucleo-f411re := build/nucleo-f411re/cortex-m4/cortex-m4.elf
+HILSHARE_ELF_nucleo-f411re := build/nucleo-f411re/cortex-m4/cortex-m4.0x08040080.0x20008000.elf
 HILSHARE_ELF_raspberry-pi-pico-2 := build/raspberry-pi-pico-2/cortex-m4/cortex-m4.0x10040080.0x20008000.elf
 HILSHARE_ELF_xiao-esp32c3 := build/xiao-esp32c3/rv32imc/rv32imc.0x42100080.0x3FCA0000.elf
 HILSHARE_ELF_nrf52840-dk := build/nrf52840-dk/cortex-m4/cortex-m4.0x00040080.0x20010000.elf

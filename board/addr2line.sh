@@ -29,7 +29,7 @@ directory=${3:-$(dirname "$0")/build}
 tool=arm-none-eabi-addr2line
 start=
 case "$board" in
-nucleo-f411re) elf=cortex-m4/cortex-m4.elf start=0x08040080 ;;
+nucleo-f411re) elf=cortex-m4/cortex-m4.0x08040080.0x20008000.elf start=0x08040080 ;;
 raspberry-pi-pico-2) elf=cortex-m4/cortex-m4.0x10040080.0x20008000.elf start=0x10040080 ;;
 xiao-esp32c3) elf=rv32imc/rv32imc.0x42100080.0x3FCA0000.elf tool=riscv64-unknown-elf-addr2line ;;
 nrf52840-dk) elf=cortex-m4/cortex-m4.0x00040080.0x20010000.elf start=0x00040080 ;;

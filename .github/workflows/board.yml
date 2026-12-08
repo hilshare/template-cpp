@@ -54,12 +54,15 @@ jobs:
       - name: elf2tab
         if: ${{ steps.elf2tab.outputs.cache-hit != 'true' }}
         run: cargo install elf2tab --version 0.13.0 --locked
-      # libtock-c downloads about 600 MB of newlib and libc++ into this directory.
+      # libtock-c downloads about 600 MB of newlib and libc++ into this directory. When you add a
+      # library to fetch-dependencies.sh, restore-keys reuses the old cache, so only the new
+      # library downloads. fetch-dependencies.sh resets each checkout to its pinned commit.
       - name: Restore the dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: board/third-party
           key: third-party-${{ hashFiles('board/fetch-dependencies.sh', 'board/libtock-c-init-array.patch') }}
+          restore-keys: third-party-
       - name: Build the TAB
         run: ./fetch-dependencies.sh && ./build-tab.sh
       # The Makefile names the TAB after PACKAGE_NAME.
