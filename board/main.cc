@@ -38,7 +38,7 @@ int main() {
   // check(run, "crc32", Hexadecimal{crc32_expected}, [] {
   //   keep(text);
   //   return Hexadecimal{crc32(text, sizeof(text) - 1)};
-  // }, {.budget = {.nucleo_f411re = 31, .xiao_esp32c3 = 37}});
+  // }, {.budget = {.nucleo_f411re = 42, .xiao_esp32c3 = 23}});
   finish_run(run);
   return 0;
 }

@@ -59,6 +59,7 @@ to return the expected value. The time you see is the mean of the 5.
 | `check(run, name, expected, task)` | Every run returns `expected` |
 | `check_close(run, name, expected, tolerance, task)` | Every run is within `tolerance`, for `float` or `double` |
 | `check_with_setup(run, name, expected, setup, task)` | Like `check`, but `setup()` makes a fresh input before each run, off the clock. Use it when your task changes its input in place |
+| `check_close_with_setup(run, name, expected, tolerance, setup, task)` | Like `check_close`, but `setup()` makes a fresh input before each run, off the clock |
 
 Each one takes an optional last argument: `{.samples = 10}` times 10 runs, `{.warm_up = 0}` shows
 the cold time, and `{.budget = ...}` fails the check when it gets slow (see [Budgets](#budgets)).
@@ -224,13 +225,13 @@ haven't tried it.
 builds into one TAB file.
 
 To run on fewer boards, remove them from `HILSHARE_BOARDS` in `board/Makefile`. To rename the app,
-change `PACKAGE_NAME` in `board/Makefile` and `APP` in `board.yml`. Keep the name under about 50
-bytes, because elf2tab panics on a longer one.
+change `PACKAGE_NAME` in `board/Makefile`; the workflow reads it from there. Keep the name under
+about 50 bytes, because elf2tab panics on a longer one.
 
 | Text in the build log | Fix |
 |---|---|
 | `no board define: build with ./build-tab.sh` | Build with `./build-tab.sh` |
-| `add an overload of format_answer` | The result type of a check has no printer. Return a number, a `bool` or a `Hexadecimal`, or add an overload |
+| `write a format_answer for this answer type` | The result type of a check has no printer. Return a number, a `bool` or a `Hexadecimal`, or add an overload |
 | `undefined reference` to a C function, from `main.cc` | Put the C header inside `extern "C" { }` |
 | `undefined reference to _gettimeofday` | The boards have no wall clock, so `time()` and `std::chrono` don't link. Give the library a fixed time |
 | `undefined reference to __tls_get_addr` | The app has one thread. Add `-Dthread_local=` to `CPPFLAGS` |
@@ -252,8 +253,9 @@ Some code builds fine and crashes on the board:
 
 Each account has 60 runs a day, for all its repositories. Each board of a push is one run, so a
 push uses five. A new push to a pull request replaces its queued job, but a cancelled job still
-counts. To skip the boards for a commit, add `[skip ci]` to its message. The run summary shows how
-many runs you have left.
+counts. To skip the boards for a commit, add `[skip ci]` to its message. A push to `main` that only
+changes Markdown files or `LICENSE` doesn't run the boards. The run summary shows how many runs you
+have left.
 
 ## The fine print
 
