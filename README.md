@@ -13,12 +13,14 @@ repository owned by an organization, it's the organization's age that counts rig
 
 ## Start
 
-1. Click **Use this template** on GitHub. The first push runs on all five boards.
-2. Put your own checks in `board/main.cc` in place of the `crc32` example. You can edit it right
-   on GitHub.
-3. Push, and open the run in the **Actions** tab. Its summary has a table with the time of each
-   check on each board.
-4. In the second badge line at the top of this file, change `hilshare/template-cpp` to your
+1. Click **Use this template** on GitHub. The first push runs `fibonacci(10)` on all five boards.
+2. Open the run in the **Actions** tab. Its summary has a table with the time of each check on
+   each board.
+3. Now the challenge: `fibonacci` in `board/main.cc` is slow on purpose, because it calls itself
+   twice for every number. Rewrite it as a loop (you can edit it right on GitHub), push, and watch
+   the time drop on every board.
+4. Then put your own checks in its place.
+5. In the second badge line at the top of this file, change `hilshare/template-cpp` to your
    repository. Add your own copyright line for your own code; `LICENSE` stays with this code.
 
 `.github/dependabot.yml` opens a pull request once a month when an action in the workflow has a new
@@ -78,7 +80,7 @@ the cold time, and `{.budget = ...}` fails the check when it gets slow (see [Bud
 
 - To test many values in one line, return a count of the failures.
 - `keep(value)` stops the optimizer from working out the answer at build time. Pass your inputs
-  through it, as the `crc32` example does.
+  through it, as the `fibonacci` example does.
 - To find an expected value, run the check with any value, then read `answer` in the log.
 - A space or `=` in a name or a result prints as `_`.
 - `HILSHARE_BOARD_NUCLEO_F411RE`, `HILSHARE_BOARD_RASPBERRY_PI_PICO_2`, `HILSHARE_BOARD_XIAO_ESP32C3`,
