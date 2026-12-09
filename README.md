@@ -309,11 +309,11 @@ byte `0x1E`), and your app prints the rest:
 ␞HILSHARE_KERNEL_APP_START name=my-app
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
-running crc32
-HILSHARE_CHECK name=crc32 status=PASS answer=414fa339 cycles=3489 us=34.89 overhead_us=16.41 samples=5 stack_bytes=476
+running fibonacci
+HILSHARE_CHECK name=fibonacci status=PASS answer=55 cycles=1876 us=18.76 overhead_us=16.41 samples=5 stack_bytes=492
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
-␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=576 heap=0 grants=1196 syscalls=47 timeslices=0
+␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=592 heap=0 grants=1196 syscalls=47 timeslices=0
 ```
 
 ## Show your results
