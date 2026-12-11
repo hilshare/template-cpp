@@ -70,13 +70,30 @@ override CPPFLAGS += -fno-math-errno
 # __memcpy_chk. Your timed code shouldn't pay for that. The last -D or -U of a macro wins.
 override CPPFLAGS += -U_FORTIFY_SOURCE
 
-# Use the FPU inside each function, but keep the soft-float calling convention, so the soft-float
-# newlib of libtock-c still links. The Cortex-M4 builds (the F411, the Pico 2 and the nRF52840-DK)
-# get the single-precision FPv4-SP-D16. The Cortex-M7 build of the Nucleo-H753ZI gets its
-# FPv5-D16, so `double` math runs on the FPU too. CPPFLAGS_<architecture> comes after the
-# -mfloat-abi=soft of libtock-c on each compile and link line, so these flags win.
+# Use the FPU inside each function, but keep the soft-float calling convention, so the libc++ and
+# libgcc of libtock-c, which have no FPU builds, still link. The Cortex-M4 builds (the F411 and
+# the nRF52840-DK) get the single-precision FPv4-SP-D16, and the block below moves the Pico 2 to
+# its Cortex-M33. The Cortex-M7 build of the Nucleo-H753ZI gets its FPv5-D16, so `double` math
+# runs on the FPU too. CPPFLAGS_<architecture> comes after the -mfloat-abi=soft of libtock-c on
+# each compile and link line, so these flags win.
 override CPPFLAGS_cortex-m4 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
 override CPPFLAGS_cortex-m7 += -mfloat-abi=softfp -mfpu=fpv5-d16
+
+# libtock-c links the newlib build with no FPU on each Arm board. Its newlib download also has
+# position-independent builds for the FPU, so link those: then `sinf`, `atan2f` and the other math
+# calls run on the FPU too, and so does `double` math in the library on the Nucleo-H753ZI. libc++
+# and libgcc have no FPU builds, so they stay as they are; the softfp calling convention links
+# with them.
+HILSHARE_NEWLIB_DIRECTORY := $(NEWLIB_BASE_DIR_cortex-m)/arm/arm-none-eabi/lib/thumb
+ifeq ($(HILSHARE_BOARD),raspberry-pi-pico-2)
+  # The Pico 2 has a Cortex-M33, so its build gets ARMv8-M code and the newlib for it. The TBF
+  # keeps the name cortex-m4.0x10040080.0x20008000, which is the name the Pico 2 takes.
+  override CPPFLAGS_cortex-m4 += -mcpu=cortex-m33 -mfpu=fpv5-sp-d16
+  override SYSTEM_LIBS_cortex-m4 := $(HILSHARE_NEWLIB_DIRECTORY)/v8-m.main+fp/softfp/libc.a $(HILSHARE_NEWLIB_DIRECTORY)/v8-m.main+fp/softfp/libm.a
+else
+  override SYSTEM_LIBS_cortex-m4 := $(HILSHARE_NEWLIB_DIRECTORY)/v7e-m+fp/softfp/libc.a $(HILSHARE_NEWLIB_DIRECTORY)/v7e-m+fp/softfp/libm.a
+endif
+override SYSTEM_LIBS_cortex-m7 := $(HILSHARE_NEWLIB_DIRECTORY)/v7e-m+dp/softfp/libc.a $(HILSHARE_NEWLIB_DIRECTORY)/v7e-m+dp/softfp/libm.a
 
 # Each object file keeps the directory of its source, so two sources can have one file name.
 $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir $(C_SRCS) $(CXX_SRCS)))))

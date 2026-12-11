@@ -162,10 +162,10 @@ register (that faults), so drivers, an RTOS or a HAL won't run here.
   `board/Makefile`.
 - Your test data goes in flash, in a `const` array. A run has no input.
 - On the four Arm boards, `board/Makefile` adds `-mfloat-abi=softfp`, with `-mfpu=fpv4-sp-d16` on
-  the Cortex-M4 builds and `-mfpu=fpv5-d16` on the Nucleo-H753ZI. So your `float` math runs on
-  the FPU, and your `double` math does too on the Nucleo-H753ZI. libtock-c ships a soft-float
-  newlib, so library calls like `sinf` still run in software, and so does all float math on the
-  XIAO, which has no FPU.
+  the F411 and the nRF52840-DK, `-mcpu=cortex-m33 -mfpu=fpv5-sp-d16` on the Pico 2 and
+  `-mfpu=fpv5-d16` on the Nucleo-H753ZI. It also links the FPU builds of newlib that come with
+  libtock-c. So your `float` math and library calls like `sinf` run on the FPU, and your `double`
+  math does too on the Nucleo-H753ZI. The XIAO has no FPU, so its float math runs in software.
 - `board/Makefile` turns off `_FORTIFY_SOURCE`, which libtock-c turns on, so a small `memcpy` in
   your timed code is a plain copy, not a checked call.
 - `board/Makefile` builds your code with `-O3` and `-fno-math-errno`, so `sqrtf()` is one FPU
