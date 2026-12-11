@@ -24,4 +24,4 @@ fetch libtock-c https://github.com/tock/libtock-c 8dad482b65b37ce5eb2c79f9fd6894
 # always applies.
 git -C third-party/libtock-c apply "$PWD/libtock-c-init-array.patch"
 # The check code of the app: hilshare/run.h.
-fetch run https://github.com/hilshare/run c4346c9d3b1128bd82eae878f8a0c3af446a4714
+fetch run https://github.com/hilshare/run 1176876874b5042c86e491fd9aaffb6cf5cbeaab
