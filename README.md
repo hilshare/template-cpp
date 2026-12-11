@@ -161,10 +161,13 @@ register (that faults), so drivers, an RTOS or a HAL won't run here.
 - The stack is 16 KB and the heap 8 KB. Change them with `STACK_SIZE` and `APP_HEAP_SIZE` in
   `board/Makefile`.
 - Your test data goes in flash, in a `const` array. A run has no input.
-- On the four Arm boards, `board/Makefile` adds `-mfloat-abi=softfp -mfpu=fpv4-sp-d16`, so your
-  `float` math runs on the single-precision FPU. libtock-c ships a soft-float newlib, so library
-  calls like `sinf` and all `double` math still run in software, and so does all float math on
-  the XIAO, which has no FPU.
+- On the four Arm boards, `board/Makefile` adds `-mfloat-abi=softfp`, with `-mfpu=fpv4-sp-d16` on
+  the Cortex-M4 builds and `-mfpu=fpv5-d16` on the Nucleo-H753ZI. So your `float` math runs on
+  the FPU, and your `double` math does too on the Nucleo-H753ZI. libtock-c ships a soft-float
+  newlib, so library calls like `sinf` still run in software, and so does all float math on the
+  XIAO, which has no FPU.
+- `board/Makefile` turns off `_FORTIFY_SOURCE`, which libtock-c turns on, so a small `memcpy` in
+  your timed code is a plain copy, not a checked call.
 - `size_t` is 32 bits on these cores.
 - `<vector>` and `<string>` cost about 36 KB of flash. `<iostream>` costs about 210 KB, so use
   `printf`.
@@ -271,8 +274,9 @@ have left.
 - Don't time a section that sleeps with `cycles`: the CPU sleeps in `WFI`, and on the Nucleo-F411RE
   the cycle counter can stop there. Use the alarm ticks instead (driver `0x0`; command 1 gives the
   tick rate).
-- The kernel takes the CPU at the end of each timeslice: 100 ms, and 40 ms on the Nucleo-H753ZI. A
-  longer task includes some kernel time. The `timeslices` figure of the run gives the count.
+- Your app runs with no timeslice, so nothing takes the CPU from it on a timer. A timed section
+  only sees an interrupt that your app asked for, like the alarm or a console write, and
+  `timeslices` on the exit line stays 0.
 - A pull request from a fork or from Dependabot gets no sign-in token from GitHub, so the boards
   don't run for it, and its check stays green. The boards run after the merge.
 - The HILShare step sits in a job of its own with just `contents: read` and `id-token: write`, so
@@ -305,12 +309,12 @@ This is the log of a run on a Nucleo-F411RE. The kernel prints the lines that st
 byte `0x1E`), and your app prints the rest:
 
 ```
-␞HILSHARE_KERNEL_BOOT version=0.5.0 clock_hz=100000000
+␞HILSHARE_KERNEL_BOOT version=0.6.0 clock_hz=100000000
 ␞HILSHARE_KERNEL_APP_START name=my-app
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
 running fibonacci
-HILSHARE_CHECK name=fibonacci status=PASS answer=55 cycles=1913 min_cycles=1878 max_cycles=1932 us=19.13 overhead_us=16.18 samples=5 stack_bytes=492
+HILSHARE_CHECK name=fibonacci status=PASS answer=55 cycles=1782 min_cycles=1782 max_cycles=1782 us=17.82 overhead_us=11.86 samples=5 stack_bytes=492
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
 ␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=592 heap=0 grants=1196 syscalls=109 timeslices=0
