@@ -168,6 +168,8 @@ register (that faults), so drivers, an RTOS or a HAL won't run here.
   XIAO, which has no FPU.
 - `board/Makefile` turns off `_FORTIFY_SOURCE`, which libtock-c turns on, so a small `memcpy` in
   your timed code is a plain copy, not a checked call.
+- `board/Makefile` builds your code with `-O3` and `-fno-math-errno`, so `sqrtf()` is one FPU
+  instruction on the Arm boards. Your code can't read `errno` after a math call.
 - `size_t` is 32 bits on these cores.
 - `<vector>` and `<string>` cost about 36 KB of flash. `<iostream>` costs about 210 KB, so use
   `printf`.

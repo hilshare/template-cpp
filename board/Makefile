@@ -60,7 +60,11 @@ ELF2TAB_ARGS += --protected-region-size 128
 include $(TOCK_USERLAND_BASE_DIR)/AppMakefile.mk
 
 # libtock-c appends -Os to CPPFLAGS. The last -O flag wins.
-override CPPFLAGS += -O2
+override CPPFLAGS += -O3
+
+# With no errno from math functions, sqrtf() compiles to one FPU instruction on the Arm boards,
+# with no library call for a negative input. Your code can't read errno after a math call.
+override CPPFLAGS += -fno-math-errno
 
 # libtock-c turns on _FORTIFY_SOURCE, which sends a small memcpy through the checked
 # __memcpy_chk. Your timed code shouldn't pay for that. The last -D or -U of a macro wins.
