@@ -27,7 +27,7 @@ else ifeq ($(HILSHARE_BOARD),nrf52840-dk)
   TOCK_TARGETS := cortex-m4|cortex-m4.0x00040080.0x20010000
   override CPPFLAGS += -DHILSHARE_BOARD_NRF52840_DK
 else ifeq ($(HILSHARE_BOARD),nucleo-h753zi)
-  # Position-independent Cortex-M7 code, with the FPU of the other Arm builds.
+  # Position-independent Cortex-M7 code, with its double-precision FPU.
   TOCK_TARGETS := cortex-m7
   override CPPFLAGS += -DHILSHARE_BOARD_NUCLEO_H753ZI
 else
@@ -62,12 +62,17 @@ include $(TOCK_USERLAND_BASE_DIR)/AppMakefile.mk
 # libtock-c appends -Os to CPPFLAGS. The last -O flag wins.
 override CPPFLAGS += -O2
 
+# libtock-c turns on _FORTIFY_SOURCE, which sends a small memcpy through the checked
+# __memcpy_chk. Your timed code shouldn't pay for that. The last -D or -U of a macro wins.
+override CPPFLAGS += -U_FORTIFY_SOURCE
+
 # Use the FPU inside each function, but keep the soft-float calling convention, so the soft-float
-# newlib of libtock-c still links. Every Arm core here has the single-precision FPv4-SP-D16 set.
-# CPPFLAGS_<architecture> comes after the -mfloat-abi=soft of libtock-c on each compile and link
-# line, so these flags win.
+# newlib of libtock-c still links. The Cortex-M4 builds (the F411, the Pico 2 and the nRF52840-DK)
+# get the single-precision FPv4-SP-D16. The Cortex-M7 build of the Nucleo-H753ZI gets its
+# FPv5-D16, so `double` math runs on the FPU too. CPPFLAGS_<architecture> comes after the
+# -mfloat-abi=soft of libtock-c on each compile and link line, so these flags win.
 override CPPFLAGS_cortex-m4 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
-override CPPFLAGS_cortex-m7 += -mfloat-abi=softfp -mfpu=fpv4-sp-d16
+override CPPFLAGS_cortex-m7 += -mfloat-abi=softfp -mfpu=fpv5-d16
 
 # Each object file keeps the directory of its source, so two sources can have one file name.
 $(shell mkdir -p $(addprefix $(BUILDDIR)/$(HILSHARE_ARCHITECTURE)/,$(sort $(dir $(C_SRCS) $(CXX_SRCS)))))
