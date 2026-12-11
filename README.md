@@ -309,15 +309,15 @@ This is the log of a run on a Nucleo-F411RE. The kernel prints the lines that st
 byte `0x1E`), and your app prints the rest:
 
 ```
-␞HILSHARE_KERNEL_BOOT version=0.6.0 clock_hz=100000000
+␞HILSHARE_KERNEL_BOOT version=0.7.0 clock_hz=100000000
 ␞HILSHARE_KERNEL_APP_START name=my-app
 HILSHARE_START_EXECUTION
 HILSHARE_FIRMWARE=0.1.0
 running fibonacci
-HILSHARE_CHECK name=fibonacci status=PASS answer=55 cycles=1782 min_cycles=1782 max_cycles=1782 us=17.82 overhead_us=11.86 samples=5 stack_bytes=492
+HILSHARE_CHECK name=fibonacci status=PASS answer=55 cycles=1714 min_cycles=1694 max_cycles=1789 us=17.14 overhead_us=1.61 samples=5 stack_bytes=492
 HILSHARE_CHECKS_PASSED=1/1
 HILSHARE_RESULT=PASS
-␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=592 heap=0 grants=1196 syscalls=109 timeslices=0
+␞HILSHARE_KERNEL_APP_EXIT name=my-app code=0 flash=32768 ram=32768 stack=592 heap=0 grants=1196 syscalls=33 timeslices=0
 ```
 
 ## Show your results
